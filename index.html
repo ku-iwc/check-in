@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KU IWC 문화체험 체크인</title>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<style>
+  :root { --ink:#1d1d1f; --sub:#6b6b70; --line:#e3e3e6; --brand:#8B0029; --brand-2:#F8EBEE;
+          --ok:#1e7d3a; --ok-bg:#e6f4ea; --warn:#9a5b00; --warn-bg:#fff4dc; --bad:#b3261e; --bad-bg:#fdecea; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+         color:var(--ink); background:#f7f5f3; line-height:1.5; }
+  .wrap { max-width:520px; margin:0 auto; padding:18px 16px 40px; }
+  .top { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .brand { font-size:20px; font-weight:800; color:var(--brand); }
+  .tag { font-size:12px; color:var(--sub); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:14px; }
+  h2 { font-size:17px; margin:0 0 10px; }
+  label { display:block; font-size:13px; font-weight:600; margin:0 0 6px; }
+  input { width:100%; padding:13px 14px; font-size:17px; border:1px solid var(--line); border-radius:10px; margin-bottom:12px; }
+  button { width:100%; padding:14px; font-size:16px; font-weight:700; border:0; border-radius:10px;
+           background:var(--brand); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.55; }
+  button.line { background:#fff; color:var(--brand); border:1px solid var(--brand); }
+  button.link { width:auto; padding:4px 0; background:none; color:var(--sub); font-size:13px; font-weight:500; }
+  .err { color:var(--bad); font-size:14px; margin:0 0 10px; }
+  .act { display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; text-align:left;
+         background:#fff; color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:8px; font-weight:600; }
+  .act small { color:var(--sub); font-weight:500; }
+  .now { display:flex; justify-content:space-between; align-items:flex-end; gap:10px; }
+  .now .name { font-size:18px; font-weight:800; }
+  .count { text-align:right; }
+  .count b { font-size:26px; color:var(--brand); }
+  .count span { font-size:13px; color:var(--sub); }
+  .result { border-radius:16px; padding:22px 18px; text-align:center; margin-bottom:14px; border:2px solid transparent; }
+  .result .icon { font-size:46px; line-height:1; }
+  .result .title { font-size:24px; font-weight:800; margin:8px 0 4px; }
+  .result .who { font-size:22px; font-weight:700; }
+  .result .detail { font-size:14px; margin-top:6px; }
+  .r-ok { background:var(--ok-bg); border-color:var(--ok); color:var(--ok); }
+  .r-warn { background:var(--warn-bg); border-color:var(--warn); color:var(--warn); }
+  .r-bad { background:var(--bad-bg); border-color:var(--bad); color:var(--bad); }
+  .r-wait { background:#fff; border-color:var(--line); color:var(--sub); }
+  .guide { font-size:14px; color:var(--sub); }
+  .guide b { color:var(--ink); }
+  /* camera scanner */
+  .scan { position:relative; background:#111; border-radius:14px; overflow:hidden; aspect-ratio:4/3; margin-bottom:10px; }
+  .scan video { width:100%; height:100%; object-fit:cover; display:block; }
+  .scan .frame { position:absolute; inset:18% 22%; border:3px solid rgba(255,255,255,.9); border-radius:14px; box-shadow:0 0 0 999px rgba(0,0,0,.25); }
+  .scan .paused { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; background:rgba(0,0,0,.45); }
+  .scanmsg { font-size:13px; color:var(--sub); margin:0 0 10px; min-height:18px; }
+  .hide { display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="top">
+    <div class="brand">KU IWC 문화체험 체크인</div>
+    <div class="tag">스태프 전용</div>
+  </div>
+
+  <!-- 1. PIN -->
+  <div class="card hide" id="vPin">
+    <h2>스태프 PIN 입력</h2>
+    <p class="err" id="pinErr"></p>
+    <form id="fPin">
+      <label for="pin">PIN</label>
+      <input id="pin" type="password" inputmode="numeric" autocomplete="off" required>
+      <button id="bPin">확인</button>
+    </form>
+    <p class="guide" style="margin:10px 0 0">한 번 입력하면 이 휴대폰에서는 다시 묻지 않아요.</p>
+  </div>
+
+  <!-- 2. 체험 선택 -->
+  <div class="card hide" id="vAct">
+    <h2>지금 체크인할 체험을 고르세요</h2>
+    <div id="acts"></div>
+  </div>
+
+  <!-- 3. 체크인 -->
+  <div class="hide" id="vMain">
+    <div class="card now">
+      <div>
+        <div class="tag">현재 체험</div>
+        <div class="name" id="curName"></div>
+        <button class="link" id="chgAct">체험 바꾸기</button>
+      </div>
+      <div class="count"><b id="cntIn">0</b><span> / <span id="cntReg">0</span>명 체크인</span></div>
+    </div>
+
+    <div class="card" id="scanCard">
+      <div class="scan hide" id="scanBox">
+        <video id="cam" playsinline muted></video>
+        <div class="frame"></div>
+        <div class="paused hide" id="paused">확인 중…</div>
+      </div>
+      <p class="scanmsg" id="scanMsg">학생증 QR을 카메라 네모 안에 비추면 자동으로 체크인돼요.</p>
+      <button id="bScan">📷 학생증 스캔 시작</button>
+    </div>
+
+    <div class="result r-wait" id="res">
+      <div class="icon">🪪</div>
+      <div class="title">학생증 QR을 비춰 주세요</div>
+      <div class="detail">결과가 여기 크게 나와요.</div>
+    </div>
+    <button class="line hide" id="undo">방금 체크인 되돌리기</button>
+
+    <div class="card" style="margin-top:14px">
+      <h2>QR이 없는 학생 (학번으로 체크인)</h2>
+      <form id="fId">
+        <input id="sid" inputmode="numeric" placeholder="학번" autocomplete="off" required>
+        <button id="bId">체크인</button>
+      </form>
+    </div>
+    <p class="guide"><b>다음 학생</b>: 결과가 뜨고 약 2초 뒤 자동으로 다음 스캔을 시작해요. 같은 학생증은 10초 동안 다시 읽지 않아요.</p>
+  </div>
+</div>
+
+<script>
+  /* ===== ⬇ 여기에 학생용 신청 페이지 주소(/exec로 끝나는 주소)를 넣으세요 ⬇ ===== */
+  const API = 'https://script.google.com/macros/s/AKfycbwIZ6cY2AQn3e8AAS0tI844Iq5ANobj6rvdhkGrJSeZECZ9A7ob5Zw3ohuu08KN0lSWkg/exec';
+  /* =================================================================== */
+
+  const $ = id => document.getElementById(id);
+  const CI = new URLSearchParams(location.search).get('ci') || '';
+  const store = {
+    get(k) { try { return localStorage.getItem('kuiwc_' + k) || ''; } catch (e) { return ''; } },
+    set(k, v) { try { v ? localStorage.setItem('kuiwc_' + k, v) : localStorage.removeItem('kuiwc_' + k); } catch (e) {} },
+  };
+  let pin = store.get('pin');
+  let activity = store.get('act');
+  let acts = [];
+  let last = null;          // last check-in request (for undo)
+  let pendingCi = CI;       // QR waiting to be checked in
+
+  function show(v) { ['vPin', 'vAct', 'vMain'].forEach(x => $(x).classList.toggle('hide', x !== v)); }
+  // Google Apps Script(doPost)로 요청. Content-Type을 지정하지 않아야(text/plain) 다른 주소에서도 호출돼요.
+  function run(fn, arg, ok) {
+    const fail = err => {
+      console.error(err);
+      busyScan = false; $('paused').classList.add('hide');
+      if ($('vMain').classList.contains('hide')) {   // 첫 화면에서 실패하면 빈 화면 대신 안내
+        $('pinErr').textContent = /API 주소/.test(String(err && err.message))
+          ? '이 스캔 페이지에 신청 페이지 주소(API)가 설정되지 않았어요. 관리자에게 알려주세요.'
+          : '서버에 연결하지 못했어요. 인터넷을 확인하고 다시 시도하세요.';
+        return show('vPin');
+      }
+      result('bad', '⚠️', '연결 오류', '', '잠시 후 다시 시도하세요. 계속되면 관리자에게 알려주세요.');
+    };
+    if (API.indexOf('/exec') < 0 || API.indexOf('여기에') >= 0) return fail(new Error('API 주소가 설정되지 않았어요'));
+    fetch(API, { method: 'POST', body: JSON.stringify({ fn: fn, arg: arg }), redirect: 'follow' })
+      .then(r => r.json()).then(ok).catch(fail);
+  }
+  function hhmm(ms) { const d = new Date(ms + 9 * 3600e3); return ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2); }
+
+  function result(kind, icon, title, who, detail) {
+    const r = $('res');
+    r.className = 'result r-' + kind;
+    r.textContent = '';
+    const add = (cls, t) => { if (!t) return; const d = document.createElement('div'); d.className = cls; d.textContent = t; r.append(d); };
+    add('icon', icon); add('title', title); add('who', who); add('detail', detail);
+    if (navigator.vibrate) navigator.vibrate(kind === 'ok' ? 120 : [80, 60, 80]);
+  }
+  function counts(res) {
+    if (res && res.registered != null) { $('cntIn').textContent = res.checkedIn; $('cntReg').textContent = res.registered; }
+  }
+
+  /* ---------- 시작 ---------- */
+  function start() {
+    if (!pin) return show('vPin');
+    run('staffInit', pin, res => {
+      if (!res.ok) {
+        if (res.pinError) { pin = ''; store.set('pin', ''); $('pinErr').textContent = res.message; return show('vPin'); }
+        $('pinErr').textContent = res.message; return show('vPin');
+      }
+      acts = res.activities || [];
+      if (!acts.some(a => a.name === activity)) { activity = ''; store.set('act', ''); }
+      if (!activity) return chooseActivity();
+      openMain();
+    });
+  }
+
+  $('fPin').addEventListener('submit', e => {
+    e.preventDefault();
+    pin = $('pin').value.trim(); store.set('pin', pin); $('pinErr').textContent = '';
+    start();
+  });
+
+  function chooseActivity() {
+    const box = $('acts'); box.textContent = '';
+    acts.forEach(a => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'act';
+      const left = document.createElement('span'); left.textContent = a.name;
+      const sm = document.createElement('small'); sm.textContent = [a.date, a.time].filter(Boolean).join(' ');
+      left.append(document.createElement('br'), sm);
+      const right = document.createElement('small'); right.textContent = a.checkedIn + ' / ' + a.registered + '명';
+      b.append(left, right);
+      b.addEventListener('click', () => { activity = a.name; store.set('act', activity); openMain(); });
+      box.append(b);
+    });
+    if (!acts.length) box.textContent = '체험이 없어요. 관리자에게 문의하세요.';
+    show('vAct');
+  }
+  $('chgAct').addEventListener('click', chooseActivity);
+
+  function openMain() {
+    const a = acts.find(x => x.name === activity) || {};
+    $('curName').textContent = activity;
+    counts(a);
+    show('vMain');
+    if (pendingCi) { const c = pendingCi; pendingCi = ''; checkIn({ ci: c }); }
+  }
+
+  /* ---------- 체크인 ---------- */
+  function checkIn(who, done) {
+    $('undo').classList.add('hide');
+    result('wait', '⏳', '확인 중…', '', '');
+    const req = Object.assign({ pin: pin, activity: activity }, who);
+    run('staffCheckIn', req, res => { if (done) done(); show2(res, req, who); });
+  }
+  function show2(res, req, who) {
+    {
+      if (!res.ok) {
+        if (res.pinError) { pin = ''; store.set('pin', ''); $('pinErr').textContent = res.message; pendingCi = who.ci || ''; return show('vPin'); }
+        return result('bad', '❌', res.result === 'bad_qr' ? '올바른 QR이 아니에요' : '확인할 수 없어요', '', res.message || '');
+      }
+      counts(res);
+      const s = res.student || {};
+      const name = (s.name || '') + (s.id ? ' · ' + s.id : '');
+      if (res.notOnList) return result('bad', '❌', '명단에 없는 학번', s.id, '학번을 다시 확인해 주세요.');
+      switch (res.result) {
+        case 'ok':
+          last = req; $('undo').classList.remove('hide');
+          return result('ok', '✅', '입장 확인', name, hhmm(res.at) + ' 체크인 · 학생증 이름과 같은지 확인하세요');
+        case 'already':
+          return result('warn', '⚠️', '이미 체크인됨', name, hhmm(res.at) + '에 이미 체크인했어요.');
+        case 'cancelled':
+          return result('bad', '❌', '취소된 신청', name, '이 학생은 ' + activity + ' 신청을 취소했어요.');
+        case 'not_registered':
+          return result('bad', '❌', '이 체험 신청 내역 없음', name,
+            res.others && res.others.length ? '신청한 체험: ' + res.others.join(', ') : '신청한 체험이 없어요.');
+        default:
+          return result('bad', '❌', '확인할 수 없어요', name, '체험을 다시 골라 주세요.');
+      }
+    }
+  }
+
+  $('fId').addEventListener('submit', e => {
+    e.preventDefault();
+    const id = $('sid').value.trim(); if (!id) return;
+    $('sid').value = '';
+    checkIn({ studentId: id });
+  });
+
+  $('undo').addEventListener('click', () => {
+    if (!last) return;
+    $('undo').classList.add('hide');
+    run('staffUndo', last, res => {
+      counts(res);
+      result('warn', '↩️', '체크인을 되돌렸어요', '', '다시 찍으면 체크인돼요.');
+      last = null;
+    });
+  });
+
+  /* ---------- 학생증 QR 카메라 스캔 ---------- */
+  // QR 안의 글자 → 체크인 요청. 학생증: 숫자 10자리(학번). KU IWC 신청 페이지 QR(?ci=)도 지원.
+  function parseCode(text) {
+    text = String(text || '').trim();
+    const ci = text.match(/[?&]ci=([0-9a-f]{32}\.[0-9a-f]{20})/);
+    if (ci) return { ci: ci[1] };
+    const id = text.match(/(?:^|\D)(\d{10})(?!\d)/);
+    if (id) return { studentId: id[1] };
+    return null;
+  }
+
+  let stream = null, detector = null, scanning = false, busyScan = false;
+  const recent = {};                       // 같은 코드 연속 인식 방지
+  const canvas = document.createElement('canvas');
+  const ctx2d = canvas.getContext('2d', { willReadFrequently: true });
+
+  async function startScan() {
+    $('scanMsg').textContent = '카메라를 켜는 중…';
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    } catch (e) {
+      console.error(e);
+      $('scanMsg').textContent = e && e.name === 'NotAllowedError'
+        ? '카메라 권한이 거부됐어요. 브라우저 주소창의 자물쇠(또는 설정)에서 카메라를 허용한 뒤 다시 누르세요.'
+        : '이 화면에서는 카메라를 쓸 수 없어요. 관리자에게 알려주세요. (아래 학번 입력으로 체크인할 수 있어요)';
+      return;
+    }
+    const v = $('cam'); v.srcObject = stream; await v.play().catch(() => {});
+    if ('BarcodeDetector' in window) {
+      try { detector = new BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13'] }); } catch (e) { detector = null; }
+    }
+    if (!detector && typeof jsQR !== 'function') {
+      $('scanMsg').textContent = 'QR 판독 기능을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침하세요.';
+    } else {
+      $('scanMsg').textContent = '학생증 QR을 네모 안에 비춰 주세요.';
+    }
+    $('scanBox').classList.remove('hide');
+    $('bScan').textContent = '■ 스캔 멈추기';
+    scanning = true;
+    loop();
+  }
+  function stopScan() {
+    scanning = false;
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = null;
+    $('scanBox').classList.add('hide');
+    $('bScan').textContent = '📷 학생증 스캔 시작';
+    $('scanMsg').textContent = '학생증 QR을 카메라 네모 안에 비추면 자동으로 체크인돼요.';
+  }
+  $('bScan').addEventListener('click', () => scanning ? stopScan() : startScan());
+
+  async function readFrame() {
+    const v = $('cam');
+    if (!v.videoWidth) return null;
+    if (detector) {
+      const found = await detector.detect(v).catch(() => []);
+      return found.length ? found[0].rawValue : null;
+    }
+    if (typeof jsQR !== 'function') return null;
+    const w = 480, h = Math.round(v.videoHeight * 480 / v.videoWidth);
+    canvas.width = w; canvas.height = h;
+    ctx2d.drawImage(v, 0, 0, w, h);
+    const img = ctx2d.getImageData(0, 0, w, h);
+    const code = jsQR(img.data, w, h, { inversionAttempts: 'attemptBoth' });
+    return code ? code.data : null;
+  }
+  async function loop() {
+    if (!scanning) return;
+    if (!busyScan) {
+      const text = await readFrame();
+      if (text) onScan(text);
+    }
+    setTimeout(loop, 180);
+  }
+  function onScan(text) {
+    const now = Date.now();
+    if (recent[text] && now - recent[text] < 10000) return;   // 같은 학생증 10초 무시
+    recent[text] = now;
+    const who = parseCode(text);
+    if (!who) {
+      if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
+      return result('bad', '❓', '학번을 읽을 수 없는 QR', '', 'KU 학생증 QR인지 확인하거나 아래에 학번을 입력하세요.');
+    }
+    busyScan = true; $('paused').classList.remove('hide');
+    checkIn(who, () => setTimeout(() => { busyScan = false; $('paused').classList.add('hide'); }, 1800));
+  }
+  window.__scan = onScan;   // 테스트용
+
+  start();
+</script>
+</body>
+</html>
