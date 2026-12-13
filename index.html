@@ -15,6 +15,8 @@
   .top { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
   .brand { font-size:20px; font-weight:800; color:var(--brand); }
   .tag { font-size:12px; color:var(--sub); }
+  .top .left { display:flex; align-items:center; gap:10px; min-width:0; }
+  button.back { width:auto; padding:6px 12px 6px 8px; font-size:15px; font-weight:700; background:var(--brand-2); color:var(--brand); border-radius:999px; white-space:nowrap; }
   .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:14px; }
   h2 { font-size:17px; margin:0 0 10px; }
   label { display:block; font-size:13px; font-weight:600; margin:0 0 6px; }
@@ -56,7 +58,10 @@
 <body>
 <div class="wrap" id="app">
   <div class="top">
-    <div class="brand">KU IWC 문화체험 체크인</div>
+    <div class="left">
+      <button type="button" class="back hide" id="backBtn">← 뒤로</button>
+      <div class="brand">KU IWC 문화체험 체크인</div>
+    </div>
     <div class="tag">스태프 전용</div>
   </div>
 
@@ -76,6 +81,7 @@
   <div class="card hide" id="vAct">
     <h2>지금 체크인할 체험을 고르세요</h2>
     <div id="acts"></div>
+    <button type="button" class="link" id="resetPin" style="margin-top:6px">🔑 PIN 다시 입력하기</button>
   </div>
 
   <!-- 3. 체크인 -->
@@ -134,7 +140,29 @@
   let last = null;          // last check-in request (for undo)
   let pendingCi = CI;       // QR waiting to be checked in
 
-  function show(v) { ['vPin', 'vAct', 'vMain'].forEach(x => $(x).classList.toggle('hide', x !== v)); }
+  let view = '';
+  function show(v) {
+    ['vPin', 'vAct', 'vMain'].forEach(x => $(x).classList.toggle('hide', x !== v));
+    view = v;
+    // 뒤로: 체크인 화면 → 체험 고르기 / 체험 고르기 → 하던 체험으로 (고른 체험이 있을 때만)
+    $('backBtn').classList.toggle('hide', !(v === 'vMain' || (v === 'vAct' && hasActivity())));
+    window.scrollTo(0, 0);
+  }
+  // 휴대폰 뒤로가기 버튼도 같은 동작
+  function remember(v) { try { history.pushState({ v: v }, ''); } catch (e) {} }
+  const hasActivity = () => !!activity && acts.some(a => a.name === activity);
+  const reopen = fromBack => openMain(fromBack);
+  window.addEventListener('popstate', e => {
+    const to = e.state && e.state.v;
+    if (view === 'vMain') chooseActivity(true);
+    else if (view === 'vAct' && to === 'main' && hasActivity()) reopen(true);
+  });
+  function goBack() {
+    if (view === 'vMain') {
+      if (history.state && history.state.v === 'main') history.back();   // popstate에서 체험 고르기로
+      else chooseActivity();
+    } else if (view === 'vAct' && hasActivity()) reopen();
+  }
   // Google Apps Script(doPost)로 요청. Content-Type을 지정하지 않아야(text/plain) 다른 주소에서도 호출돼요.
   function run(fn, arg, ok) {
     const fail = err => {
@@ -175,9 +203,9 @@
         $('pinErr').textContent = res.message; return show('vPin');
       }
       acts = res.activities || [];
-      if (!acts.some(a => a.name === activity)) { activity = ''; store.set('act', ''); }
+      if (!hasActivity()) { activity = ''; store.set('act', ''); }
       if (!activity) return chooseActivity();
-      openMain();
+      reopen();
     });
   }
 
@@ -187,7 +215,8 @@
     start();
   });
 
-  function chooseActivity() {
+  function chooseActivity(fromBack) {
+    if (scanning) stopScan();
     const box = $('acts'); box.textContent = '';
     acts.forEach(a => {
       const b = document.createElement('button');
@@ -202,14 +231,22 @@
     });
     if (!acts.length) box.textContent = '체험이 없어요. 관리자에게 문의하세요.';
     show('vAct');
+    if (fromBack !== true) remember('act');
   }
-  $('chgAct').addEventListener('click', chooseActivity);
+  $('chgAct').addEventListener('click', () => chooseActivity());
+  $('resetPin').addEventListener('click', () => {
+    pin = ''; store.set('pin', ''); $('pin').value = ''; $('pinErr').textContent = '';
+    show('vPin'); $('pin').focus();
+  });
+  $('backBtn').addEventListener('click', goBack);
 
-  function openMain() {
+  function openMain(fromBack) {
     const a = acts.find(x => x.name === activity) || {};
     $('curName').textContent = activity;
     counts(a);
     show('vMain');
+    if (!scanning) scanIdle();
+    if (fromBack !== true) remember('main');
     if (pendingCi) { const c = pendingCi; pendingCi = ''; checkIn({ ci: c }); }
   }
 
@@ -310,6 +347,9 @@
     if (stream) stream.getTracks().forEach(t => t.stop());
     stream = null;
     $('scanBox').classList.add('hide');
+    scanIdle();
+  }
+  function scanIdle() {
     $('bScan').textContent = '📷 학생증 스캔 시작';
     $('scanMsg').textContent = '학생증 QR을 카메라 네모 안에 비추면 자동으로 체크인돼요.';
   }
