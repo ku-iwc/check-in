@@ -67,6 +67,7 @@
   .items button .ic { display:block; font-size:18px; }
   svg.sw { width:1.3em; height:1.3em; vertical-align:-0.3em; }
   .items button .lb { display:block; white-space:nowrap; word-break:keep-all; }
+  .stu .saving { font-size:12px; color:var(--sub); text-align:right; min-height:16px; margin-top:6px; }
   .hide { display:none !important; }
 </style>
 </head>
@@ -162,9 +163,11 @@
   window.addEventListener('popstate', () => { if (hasResult()) clearResult(true); });
   $('backBtn').addEventListener('click', () => clearResult());
 
-  function run(fn, arg, ok) {
+  function run(fn, arg, ok, onFail, quiet) {
     const fail = err => {
       console.error(err);
+      if (onFail) onFail(err);
+      if (quiet) return;
       busyScan = false; $('paused').classList.add('hide');
       if ($('vMain').classList.contains('hide')) {
         $('pinErr').textContent = /API 주소/.test(String(err && err.message))
@@ -193,14 +196,38 @@
     });
   }
 
+  /* ---------- 명단 (PIN 확인 때 한 번 받아 두고, 찾기는 휴대폰 안에서 바로) ---------- */
+  let roster = null, order = [];
+  const pending = {};                       // 학번 → 저장 중인 요청 수
+  const normQ = x => String(x || '').replace(/[\s​-‍﻿]/g, '').toLowerCase();
+  function loadRoster(list) {
+    roster = {}; order = [];
+    (list || []).forEach(s => { roster[s.id] = s; order.push(s.id); });
+  }
+  function nowStr() {
+    const d = new Date(Date.now() + 9 * 3600e3), p = n => ('0' + n).slice(-2);
+    return p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
+  }
+  function localStats() {
+    const got = s => !!(s.package || s.card || s.shirt);
+    const all = order.map(id => roster[id]), dorm = all.filter(s => s.dorm), byDorm = {};
+    dorm.forEach(s => { if (!s.dormName) return; const b = byDorm[s.dormName] || (byDorm[s.dormName] = { all: 0, done: 0 }); b.all++; if (got(s)) b.done++; });
+    return { byDorm: byDorm, total: all.length, done: all.filter(got).length, dorm: dorm.length, dormDone: dorm.filter(got).length,
+             pkg: all.filter(s => s.package).length, card: all.filter(s => s.card).length, shirt: all.filter(s => s.shirt).length };
+  }
+  const anyPending = () => Object.keys(pending).some(k => pending[k] > 0);
+
   /* ---------- 시작 ---------- */
   function start() {
     if (!pin) return show('vPin');
+    $('bPin').disabled = true; $('bPin').textContent = '확인 중… (처음엔 몇 초 걸려요)';
     run('welcomeInit', pin, res => {
+      $('bPin').disabled = false; $('bPin').textContent = '확인';
       if (!res.ok) { if (res.pinError) return pinFail(res); $('pinErr').textContent = res.message || ''; return show('vPin'); }
+      loadRoster(res.students);
       stats(res.stats);
       show('vMain');
-    });
+    }, () => { $('bPin').disabled = false; $('bPin').textContent = '확인'; });
   }
   $('fPin').addEventListener('submit', e => {
     e.preventDefault();
@@ -213,22 +240,53 @@
   });
 
   /* ---------- 찾기 ---------- */
+  function scanDone(fromScan) { if (fromScan) setTimeout(() => { busyScan = false; $('paused').classList.add('hide'); }, 1200); }
+  function showStudents(list, more, fromScan) {
+    scanDone(fromScan);
+    markResult();
+    $('err').textContent = '';
+    students = list;
+    renderList(more);
+    if (navigator.vibrate) navigator.vibrate(100);
+  }
   function find(q, fromScan) {
     $('err').textContent = '';
+    const qId = normQ(q);
+    if (roster) {
+      if (/^\d{6,}$/.test(qId) && roster[qId]) {                       // 학번 → 바로
+        showStudents([roster[qId]], false, fromScan);
+        return refresh(qId);                                             // 다른 스태프가 바꿨을 수 있으니 뒤에서 최신 상태 확인
+      }
+      if (q.indexOf('@') < 0 && !/^\d+$/.test(qId) && qId.length >= 2) { // 이름 일부 → 바로
+        const hits = order.map(id => roster[id]).filter(s => normQ(s.name).indexOf(qId) >= 0);
+        if (hits.length) return showStudents(hits.slice(0, 8), hits.length > 8, fromScan);
+      }
+    }
+    // 이메일, 또는 휴대폰 명단에 없을 때(방금 추가된 학생 등) → 서버에서 찾기
     $('list').innerHTML = '<div class="result r-wait"><div class="detail">찾는 중…</div></div>';
     markResult();
     run('welcomeFind', { pin: pin, q: q }, res => {
-      if (fromScan) setTimeout(() => { busyScan = false; $('paused').classList.add('hide'); }, 1200);
+      scanDone(fromScan);
       if (!res.ok) { if (res.pinError) return pinFail(res); $('list').textContent = ''; $('err').textContent = res.message || ''; return syncBack(); }
       stats(res.stats);
-      students = res.students || [];
-      if (!students.length) {
+      const found = (res.students || []).map(s => {
+        if (roster) { if (!roster[s.id]) order.push(s.id); roster[s.id] = s; }
+        return s;
+      });
+      if (!found.length) {
         if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
         return notFound(res.notOnList ? '명단에 없는 학번이에요: ' + q : '찾는 학생이 없어요. 철자를 확인하거나 학번으로 찾아 주세요.');
       }
-      renderList(res.more);
-      if (navigator.vibrate) navigator.vibrate(100);
-    });
+      showStudents(found, res.more, false);
+    }, () => scanDone(fromScan));
+  }
+  function refresh(id) {
+    run('welcomeFind', { pin: pin, q: id }, res => {
+      if (!res.ok || !res.students || !res.students[0] || pending[id] > 0) return;
+      Object.assign(roster[id], res.students[0]);
+      rerender(id);
+      if (!anyPending()) stats(res.stats);
+    }, null, true);
   }
   function notFound(t) {
     const d = document.createElement('div'); d.className = 'result r-bad';
@@ -242,10 +300,15 @@
     if (more) { const p = document.createElement('p'); p.className = 'guide'; p.textContent = '결과가 많아요. 이름을 더 입력하거나 학번으로 찾아 주세요.'; box.append(p); }
     syncBack();
   }
+  function rerender(id) {
+    const st = (roster && roster[id]) || students.find(x => x.id === id);
+    document.querySelectorAll('#list .stu').forEach(c => { if (c.dataset.id === id && st) c.replaceWith(card(st)); });
+  }
   function card(st) {
     const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
     const all = st.package && st.card && st.shirt;
     const c = el('div', 'stu' + (all ? ' done' : ''));
+    c.dataset.id = st.id;
     c.append(el('div', 'nm', st.name || '(이름 없음)'));
     c.append(el('div', 'meta', st.id + (st.email ? ' · ' + st.email : '')));
     const bd = el('div');
@@ -260,7 +323,7 @@
     [st.size, st.givenSize].forEach(z => { if (z && opts.indexOf(z) < 0) opts.unshift(z); });
     opts.forEach(z => { const o = el('option', null, z); o.value = z; sel.append(o); });
     sel.value = st.givenSize || st.size || 'M';
-    sel.addEventListener('change', () => { if (st.shirt) save(st, {}, sel.value, c); });   // 이미 준 뒤 사이즈만 바꿈
+    sel.addEventListener('change', () => { if (st.shirt) save(st.id, {}, sel.value); });   // 이미 준 뒤 사이즈만 바꿈
     sr.append(el('span', null, '지급:'), sel);
     c.append(sr);
     const it = el('div', 'items');
@@ -269,31 +332,55 @@
       const ic = el('span', 'ic'); ic.innerHTML = (st[k] ? '✓ ' : '') + icon;
       b.append(ic, el('span', 'lb', label));
       b.append(el('small', null, st[k] ? st[k] + (k === 'shirt' && st.givenSize ? ' · ' + st.givenSize : '') : '미수령'));
-      b.addEventListener('click', () => save(st, { [k]: !st[k] }, sel.value, c));
+      b.addEventListener('click', () => save(st.id, { [k]: !st[k] }, sel.value));
       it.append(b);
     });
     c.append(it);
     if (!all) {
       const a = el('button', null, '✅ 세 가지 모두 건넴'); a.type = 'button';
-      a.addEventListener('click', () => save(st, { package: true, card: true, shirt: true }, sel.value, c));
+      a.addEventListener('click', () => save(st.id, { package: true, card: true, shirt: true }, sel.value));
       c.append(a);
     }
+    c.append(el('div', 'saving', pending[st.id] > 0 ? '⏳ 저장 중…' : ''));
     return c;
   }
-  function save(st, change, size, cardEl) {
-    cardEl.querySelectorAll('button,select').forEach(b => { b.disabled = true; });
-    run('welcomeSave', Object.assign({ pin: pin, id: st.id, size: size, device: device }, change), res => {
+  // 누르는 즉시 화면에 반영하고, 저장은 뒤에서. 실패하면 서버 기준으로 되돌리고 알려 줌
+  function save(id, change, size) {
+    const st = (roster && roster[id]) || students.find(x => x.id === id);
+    if (!st) return;
+    const t = nowStr();
+    Object.keys(change).forEach(k => { if (change[k] === true && !st[k]) st[k] = t; if (change[k] === false) st[k] = ''; });
+    if (change.shirt === true) st.givenSize = size || st.givenSize || st.size;
+    else if (change.shirt === false) st.givenSize = '';
+    else if (st.shirt && size) st.givenSize = size;
+    pending[id] = (pending[id] || 0) + 1;
+    $('err').textContent = '';
+    rerender(id);
+    if (roster) stats(localStats());
+    if (navigator.vibrate) navigator.vibrate(60);
+    const req = Object.assign({ pin: pin, id: id, size: size, device: device }, change);
+    // 같은 학생 저장은 누른 순서대로 하나씩 보냄 (빠르게 여러 번 눌러도 순서가 뒤바뀌지 않게)
+    queue[id] = (queue[id] || Promise.resolve()).then(() => new Promise(next => sendSave(id, st, req, next)));
+  }
+  const queue = {};
+  function sendSave(id, st, req, next) {
+    const done = () => { pending[id] = Math.max(0, (pending[id] || 1) - 1); next(); };
+    run('welcomeSave', req, res => {
+      done();
       if (!res.ok) {
         if (res.pinError) return pinFail(res);
-        $('err').textContent = res.message || '저장하지 못했어요.';
-        cardEl.querySelectorAll('button,select').forEach(b => { b.disabled = false; });
-        return;
+        $('err').textContent = '⚠️ 저장하지 못했어요: ' + (res.message || '') + ' 다시 눌러 주세요.';
+        syncBack();
+        return refresh(id);
       }
-      stats(res.stats);
-      students = students.map(x => x.id === res.student.id ? res.student : x);
-      cardEl.replaceWith(card(res.student));
-      if (navigator.vibrate) navigator.vibrate(120);
-    });
+      if (!pending[id]) { Object.assign(st, res.student); rerender(id); }
+      if (!anyPending()) stats(res.stats);
+    }, () => {
+      done();
+      $('err').textContent = '⚠️ 인터넷이 불안정해서 저장하지 못했어요. 다시 눌러 주세요.';
+      syncBack();
+      refresh(id);
+    }, true);
   }
   $('fFind').addEventListener('submit', e => {
     e.preventDefault();
