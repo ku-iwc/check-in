@@ -52,6 +52,10 @@
   .scan .frame { position:absolute; inset:18% 22%; border:3px solid rgba(255,255,255,.9); border-radius:14px; box-shadow:0 0 0 999px rgba(0,0,0,.25); }
   .scan .paused { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; background:rgba(0,0,0,.45); }
   .scanmsg { font-size:13px; color:var(--sub); margin:0 0 10px; min-height:18px; }
+  .sync { font-size:12px; color:var(--sub); text-align:center; margin:-8px 0 12px; min-height:16px; }
+  .listinfo { font-size:12px; color:var(--ok); margin-top:4px; }
+  .fix { background:var(--bad-bg); color:var(--bad); border:2px solid var(--bad); border-radius:12px; padding:10px 12px; margin-bottom:10px; font-size:14px; font-weight:700; }
+  .fix button { width:auto; padding:4px 10px; font-size:12px; margin-left:8px; background:#fff; color:var(--bad); border:1px solid var(--bad); }
   .hide { display:none !important; }
 </style>
 </head>
@@ -91,6 +95,7 @@
         <div class="tag">현재 체험</div>
         <div class="name" id="curName"></div>
         <button class="link" id="chgAct">체험 바꾸기</button>
+        <div class="listinfo" id="listInfo"></div>
       </div>
       <div class="count"><b id="cntIn">0</b><span> / <span id="cntReg">0</span>명 체크인</span></div>
     </div>
@@ -110,6 +115,8 @@
       <div class="title">학생증 QR을 비춰 주세요</div>
       <div class="detail">결과가 여기 크게 나와요.</div>
     </div>
+    <div class="sync" id="sync"></div>
+    <div id="fixes"></div>
     <button class="line hide" id="undo">방금 체크인 되돌리기</button>
 
     <div class="card" style="margin-top:14px">
@@ -119,7 +126,7 @@
         <button id="bId">체크인</button>
       </form>
     </div>
-    <p class="guide"><b>다음 학생</b>: 결과가 뜨고 약 2초 뒤 자동으로 다음 스캔을 시작해요. 같은 학생증은 10초 동안 다시 읽지 않아요.</p>
+    <p class="guide"><b>다음 학생</b>: 결과가 바로 뜨고 약 1초 뒤 다음 스캔을 시작해요. 같은 학생증은 10초 동안 다시 읽지 않아요.</p>
   </div>
 </div>
 
@@ -164,9 +171,10 @@
     } else if (view === 'vAct' && hasActivity()) reopen();
   }
   // Google Apps Script(doPost)로 요청. Content-Type을 지정하지 않아야(text/plain) 다른 주소에서도 호출돼요.
-  function run(fn, arg, ok) {
+  function run(fn, arg, ok, onFail) {
     const fail = err => {
       console.error(err);
+      if (onFail) return onFail(err);
       busyScan = false; $('paused').classList.add('hide');
       if ($('vMain').classList.contains('hide')) {   // 첫 화면에서 실패하면 빈 화면 대신 안내
         $('pinErr').textContent = /API 주소/.test(String(err && err.message))
@@ -182,7 +190,9 @@
   }
   function hhmm(ms) { const d = new Date(ms + 9 * 3600e3); return ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2); }
 
+  let shown = 0;   // 화면에 보이는 결과 번호 (뒤늦게 온 저장 결과가 다른 학생 화면을 덮지 않게)
   function result(kind, icon, title, who, detail) {
+    shown++; $('sync').textContent = '';
     const r = $('res');
     r.className = 'result r-' + kind;
     r.textContent = '';
@@ -190,8 +200,11 @@
     add('icon', icon); add('title', title); add('who', who); add('detail', detail);
     if (navigator.vibrate) navigator.vibrate(kind === 'ok' ? 120 : [80, 60, 80]);
   }
+  // 체크인 숫자 = 서버가 알려 준 숫자 + 아직 저장 중인 이 휴대폰의 체크인(되돌리기는 -)
+  let srvIn = 0, pend = 0;
+  function showCnt() { $('cntIn').textContent = Math.max(0, srvIn + pend); }
   function counts(res) {
-    if (res && res.registered != null) { $('cntIn').textContent = res.checkedIn; $('cntReg').textContent = res.registered; }
+    if (res && res.registered != null) { srvIn = res.checkedIn; $('cntReg').textContent = res.registered; showCnt(); }
   }
 
   /* ---------- 시작 ---------- */
@@ -243,15 +256,78 @@
   function openMain(fromBack) {
     const a = acts.find(x => x.name === activity) || {};
     $('curName').textContent = activity;
+    if (listAct !== activity) pend = 0;
     counts(a);
     show('vMain');
     if (!scanning) scanIdle();
     if (fromBack !== true) remember('main');
+    if (listAct !== activity) loadList();
     if (pendingCi) { const c = pendingCi; pendingCi = ''; checkIn({ ci: c }); }
+  }
+
+  /* ---------- 빠른 체크인: 체험을 고르면 신청 명단을 휴대폰에 받아 두고, 찍자마자 결과를 보여 줌 ---------- */
+  let list = null, listAct = '';
+  const queue = { p: Promise.resolve() };
+  const normId = x => String(x || '').replace(/\D/g, '');
+  function loadList() {
+    list = null; listAct = ''; $('listInfo').textContent = '명단 불러오는 중…';
+    const want = activity;
+    run('staffList', { pin: pin, activity: want }, res => {
+      if (want !== activity) return;
+      if (!res || !res.ok || !Array.isArray(res.students)) { $('listInfo').textContent = ''; return; }   // 예전 서버면 원래 방식으로
+      list = {};
+      res.students.forEach(([id, name, st, ci]) => { list[id] = { name: name, st: st, ci: ci || 0 }; });
+      listAct = want;
+      $('listInfo').textContent = '⚡ 명단 ' + res.students.length + '명 준비됨 — 바로 확인돼요';
+    }, () => { if (want === activity) $('listInfo').textContent = ''; });
+  }
+  function bump(n) { pend += n; showCnt(); }
+  function addFix(text) {
+    const d = document.createElement('div'); d.className = 'fix'; d.textContent = text;
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = '확인'; x.addEventListener('click', () => d.remove());
+    d.append(x); $('fixes').prepend(d);
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  }
+  function fastCheckIn(id, loc, who, done) {
+    const name = (loc.name || '') + ' · ' + id;
+    if (done) done();
+    if (loc.st === '취소') return result('bad', '❌', '취소된 신청', name, '이 학생은 ' + activity + ' 신청을 취소했어요.');
+    if (loc.ci) return result('warn', '⚠️', '이미 체크인됨', name, hhmm(loc.ci) + '에 이미 체크인했어요.');
+    loc.ci = Date.now(); bump(1);
+    const req = Object.assign({ pin: pin, activity: activity }, who);
+    last = req; $('undo').classList.remove('hide');
+    result('ok', '✅', '입장 확인', name, hhmm(loc.ci) + ' 체크인 · 학생증 이름과 같은지 확인하세요');
+    const my = shown;
+    $('sync').textContent = '⏳ 저장 중…';
+    const act = activity;
+    queue.p = queue.p.then(() => new Promise(next => {
+      const fail = (msg, retry) => {
+        if (act === activity) bump(-1);   // 저장 안 된 체크인은 숫자에서 뺌
+        loc.ci = 0;
+        if (last === req) { last = null; $('undo').classList.add('hide'); }
+        if (my === shown) $('sync').textContent = '';
+        addFix('⚠️ ' + name + ' — ' + msg + (retry ? ' 다시 찍어 주세요.' : ''));
+        next();
+      };
+      run('staffCheckIn', req, res => {
+        if (!res || !res.ok) { if (res && res.pinError) { next(); pin = ''; store.set('pin', ''); $('pinErr').textContent = res.message; return show('vPin'); } return fail('저장하지 못했어요.', true); }
+        if (res.result === 'ok' || res.result === 'already') {
+          loc.ci = res.at || loc.ci;
+          if (act === activity) { pend--; counts(res); }
+          if (my === shown) $('sync').textContent = res.result === 'ok' ? '✓ 저장됨' : '✓ 이미 체크인돼 있었어요 (' + hhmm(res.at) + ')';
+          return next();
+        }
+        if (res.result === 'cancelled') { loc.st = '취소'; return fail('실제로는 신청을 취소한 학생이에요. 입장 확인이 아니에요!'); }
+        if (res.result === 'not_registered') { delete list[id]; return fail('실제로는 이 체험 신청 내역이 없어요. 입장 확인이 아니에요!'); }
+        fail('확인하지 못했어요.', true);
+      }, () => fail('인터넷이 불안정해서 저장하지 못했어요.', true));
+    }));
   }
 
   /* ---------- 체크인 ---------- */
   function checkIn(who, done) {
+    const fid = who.studentId ? normId(who.studentId) : '';
+    if (list && listAct === activity && fid && list[fid]) return fastCheckIn(fid, list[fid], { studentId: fid }, done);
     $('undo').classList.add('hide');
     result('wait', '⏳', '확인 중…', '', '');
     const req = Object.assign({ pin: pin, activity: activity }, who);
@@ -293,12 +369,20 @@
 
   $('undo').addEventListener('click', () => {
     if (!last) return;
+    const req = last; last = null;
     $('undo').classList.add('hide');
-    run('staffUndo', last, res => {
-      counts(res);
-      result('warn', '↩️', '체크인을 되돌렸어요', '', '다시 찍으면 체크인돼요.');
-      last = null;
-    });
+    const id = req.studentId ? normId(req.studentId) : '';
+    const dec = !!(list && id && list[id] && list[id].ci);
+    if (dec) { list[id].ci = 0; bump(-1); }
+    result('warn', '↩️', '체크인을 되돌렸어요', '', '다시 찍으면 체크인돼요.');
+    queue.p = queue.p.then(() => new Promise(next => {
+      const act = activity, quick = dec;
+      run('staffUndo', req, res => {
+        if (quick && act === activity) pend++;
+        if (res && res.ok) { if (act === activity) counts(res); } else addFix('⚠️ 되돌리기를 저장하지 못했어요. 관리자에게 알려 주세요.');
+        next();
+      }, () => { if (quick && act === activity) pend++; showCnt(); addFix('⚠️ 인터넷이 불안정해서 되돌리기를 저장하지 못했어요. 다시 찍은 뒤 되돌려 주세요.'); next(); });
+    }));
   });
 
   /* ---------- 학생증 QR 카메라 스캔 ---------- */
@@ -388,7 +472,7 @@
       return result('bad', '❓', '학번을 읽을 수 없는 QR', '', 'KU 학생증 QR인지 확인하거나 아래에 학번을 입력하세요.');
     }
     busyScan = true; $('paused').classList.remove('hide');
-    checkIn(who, () => setTimeout(() => { busyScan = false; $('paused').classList.add('hide'); }, 1800));
+    checkIn(who, () => setTimeout(() => { busyScan = false; $('paused').classList.add('hide'); }, 1200));
   }
   window.__scan = onScan;   // 테스트용
 
