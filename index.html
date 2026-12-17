@@ -83,17 +83,12 @@
   .now .count b { color:#fff; font-size:38px; font-variant-numeric:tabular-nums; }
   .now .count span { color:rgba(255,255,255,.85); }
   .bar { height:8px; background:rgba(255,255,255,.25); border-radius:4px; overflow:hidden; margin-top:10px; }
-  .bar i { display:block; height:100%; width:0; background:#5ee08a; border-radius:4px; transition:width .4s; }
+  .bar i { display:block; height:100%; width:0; background:#5ee08a; border-radius:4px; }
   .pct { font-size:12px; color:rgba(255,255,255,.85); margin-top:4px; text-align:right; }
   /* 결과 */
   .result { box-shadow:0 2px 12px rgba(0,0,0,.06); }
   .result .who { font-size:28px; font-weight:800; letter-spacing:-0.02em; }
   .result .sid { font-size:16px; font-weight:700; opacity:.8; font-variant-numeric:tabular-nums; }
-  .result.pop { animation:pop .35s cubic-bezier(.2,1.5,.4,1); }
-  @keyframes pop { from { transform:scale(.92); } to { transform:none; } }
-  #flash { position:fixed; inset:0; pointer-events:none; z-index:90; opacity:0; }
-  #flash.go { animation:flash .7s ease-out; }
-  @keyframes flash { 0% { opacity:.55; } 100% { opacity:0; } }
   /* 최근 체크인 */
   .recent h2 { font-size:15px; display:flex; justify-content:space-between; }
   .recent h2 small { font-weight:500; color:var(--sub); font-size:12px; }
@@ -104,15 +99,13 @@
   .recent li span { color:var(--sub); font-variant-numeric:tabular-nums; white-space:nowrap; }
   .recent li.undone b { text-decoration:line-through; color:var(--sub); }
   .recent .empty { font-size:13px; color:var(--sub); }
-  @media (prefers-reduced-motion: reduce) { #flash.go, .result.pop { animation:none; } }
   /* ===== upgrade 2 ===== */
   .now::before { background:linear-gradient(180deg, rgba(20,0,6,.15) 0%, rgba(20,0,6,.5) 45%, rgba(20,0,6,.92) 100%); }
-  .now .name { text-shadow:0 2px 10px rgba(0,0,0,.35); }
   .now .listinfo { display:inline-block; margin-top:6px; padding:4px 10px; border-radius:999px; font-weight:600;
-                   background:rgba(0,0,0,.45); color:#c9f7d6; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+                   background:rgba(0,0,0,.5); color:#c9f7d6; }
   .now .listinfo:empty { display:none; }
-  .now .count { background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.28); border-radius:14px; padding:6px 12px 8px;
-                backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); line-height:1.1; }
+  .now .count { background:rgba(20,0,6,.45); border:1px solid rgba(255,255,255,.3); border-radius:14px; padding:6px 12px 8px;
+                line-height:1.1; }
   .now .count b { font-size:34px; }
   .now .count span { font-size:13px; white-space:nowrap; }
   .now .count { flex:none; }
@@ -125,10 +118,6 @@
       linear-gradient(var(--c),var(--c)) right top/32px 5px no-repeat, linear-gradient(var(--c),var(--c)) right top/5px 32px no-repeat,
       linear-gradient(var(--c),var(--c)) left bottom/32px 5px no-repeat, linear-gradient(var(--c),var(--c)) left bottom/5px 32px no-repeat,
       linear-gradient(var(--c),var(--c)) right bottom/32px 5px no-repeat, linear-gradient(var(--c),var(--c)) right bottom/5px 32px no-repeat; }
-  .scan .frame::after { content:""; position:absolute; left:6%; right:6%; top:8%; height:3px; border-radius:2px;
-    background:linear-gradient(90deg, transparent, #ff6b8f, transparent); box-shadow:0 0 12px 2px rgba(255,80,120,.7);
-    animation:scanline 1.8s ease-in-out infinite alternate; }
-  @keyframes scanline { to { top:90%; } }
   /* 결과 카드 */
   .result { text-align:left; padding:16px 18px; }
   .result .head { display:flex; align-items:center; gap:8px; }
@@ -145,7 +134,21 @@
   .r-wait .head { justify-content:center; }
   .r-wait .detail { justify-content:center; }
   #undo { display:block; width:auto; margin:-6px auto 12px; padding:8px 14px; font-size:14px; font-weight:600; background:none; border:0; color:var(--sub); text-decoration:underline; text-underline-offset:3px; }
-  @media (prefers-reduced-motion: reduce) { .scan .frame::after { animation:none; } }
+  /* 스캔 칸 위 1초 결과 */
+  #scanCard { position:relative; }
+  #scanCard { min-height:140px; display:flex; flex-direction:column; justify-content:center; }
+  #res { position:absolute; inset:0; z-index:5; margin:0; border-radius:14px; pointer-events:none;
+         display:flex; flex-direction:column; justify-content:center; padding:10px 16px; text-align:left; }
+  #res .head .icon { font-size:20px; } #res .head .title { font-size:18px; }
+  #res .person { margin-top:6px; gap:10px; }
+  #res .av { width:42px; height:42px; } #res .av span { font-size:15px; }
+  #res .who { font-size:20px; } #res .sid { font-size:13px; }
+  #res .detail { margin-top:6px; font-size:12px; gap:6px; } #res .chip { padding:1px 8px; }
+  #res.big .head .icon { font-size:30px; } #res.big .head .title { font-size:24px; }
+  #res.big .person { margin-top:14px; gap:14px; }
+  #res.big .av { width:64px; height:64px; } #res.big .av span { font-size:22px; }
+  #res.big .who { font-size:28px; } #res.big .sid { font-size:16px; }
+  #res.big .detail { margin-top:14px; font-size:14px; }
   .hide { display:none !important; }
 </style>
 </head>
@@ -158,6 +161,8 @@
     </div>
     <div class="tag">스태프 전용</div>
   </div>
+
+  <div class="card" id="vLoad" style="text-align:center;color:var(--sub)">⏳ 불러오는 중… 잠시만 기다려 주세요</div>
 
   <!-- 1. PIN -->
   <div class="card hide" id="vPin">
@@ -202,12 +207,9 @@
       </div>
       <p class="scanmsg" id="scanMsg">학생증 QR을 카메라 네모 안에 비추면 자동으로 체크인돼요.</p>
       <button id="bScan">📷 학생증 스캔 시작</button>
+      <div class="result r-wait hide" id="res"></div>
     </div>
 
-    <div class="result r-wait" id="res">
-      <div class="head"><span class="icon">🪪</span><span class="title">학생증 QR을 비춰 주세요</span></div>
-      <div class="detail">결과가 여기 크게 나와요.</div>
-    </div>
     <div class="sync" id="sync"></div>
     <div id="fixes"></div>
     <button class="line hide" id="undo">↩︎ 방금 체크인 되돌리기</button>
@@ -216,7 +218,7 @@
     <div class="card" style="margin-top:14px">
       <h2>QR이 없는 학생 (학번으로 체크인)</h2>
       <form id="fId">
-        <input id="sid" inputmode="numeric" placeholder="학번" autocomplete="off" required>
+        <input id="sid" inputmode="numeric" placeholder="학번 입력 또는 바코드 스캐너" autocomplete="off" required>
         <button id="bId">체크인</button>
       </form>
     </div>
@@ -243,7 +245,7 @@
 
   let view = '';
   function show(v) {
-    ['vPin', 'vAct', 'vMain'].forEach(x => $(x).classList.toggle('hide', x !== v));
+    ['vLoad', 'vPin', 'vAct', 'vMain'].forEach(x => $(x).classList.toggle('hide', x !== v));
     view = v;
     // 뒤로: 체크인 화면 → 체험 고르기 / 체험 고르기 → 하던 체험으로 (고른 체험이 있을 때만)
     $('backBtn').classList.toggle('hide', !(v === 'vMain' || (v === 'vAct' && hasActivity())));
@@ -298,10 +300,19 @@
     });
   }
   let shown = 0;   // 화면에 보이는 결과 번호 (뒤늦게 온 저장 결과가 다른 학생 화면을 덮지 않게)
+  let resT = 0;   // 스캔 칸 위 결과를 1초 뒤 숨김
+  /* 학번 칸에 커서를 항상 (바코드 스캐너용). 카메라를 켜 둔 동안은 키보드가 가리지 않게 쉬어요 */
+  function focusSid() {
+    if (view !== 'vMain' || scanning) return;
+    const a = document.activeElement;
+    if (a && a !== document.body && a.tagName === 'INPUT' && a.id !== 'sid') return;
+    try { $('sid').focus({ preventScroll: true }); } catch (e) { $('sid').focus(); }
+  }
   function result(kind, icon, title, who, detail) {
     shown++; $('sync').textContent = '';
     const r = $('res');
-    r.className = 'result r-' + kind;
+    r.className = 'result r-' + kind + (scanning ? ' big' : '');
+    clearTimeout(resT); if (kind !== 'wait') resT = setTimeout(() => r.classList.add('hide'), 1000);
     r.textContent = '';
     if (kind !== 'ok') $('undo').classList.add('hide');           // 되돌리기는 ✅ 때만
     const el = (tag, cls, t) => { const d = document.createElement(tag); if (cls) d.className = cls; if (t != null) d.textContent = t; return d; };
@@ -323,8 +334,7 @@
       r.append(d);
     }
     if (kind !== 'wait') {
-      r.classList.remove('pop'); void r.offsetWidth; r.classList.add('pop');
-      if (kind === 'ok' && title === '입장 확인') addRecent(who);
+      if (kind === 'ok' && title === '신청 확인') addRecent(who);
     }
 
   }
@@ -394,7 +404,7 @@
     if (listAct !== activity) { recentList.length = 0; drawRecent(); }
     if (listAct !== activity) pend = 0;
     counts(a);
-    show('vMain');
+    show('vMain'); setTimeout(focusSid, 0);
     if (!scanning) scanIdle();
     if (fromBack !== true) remember('main');
     if (listAct !== activity) loadList();
@@ -453,7 +463,7 @@
         if (res.result === 'ok' || res.result === 'already') {      // 명단을 받은 뒤 신청한 학생 → 실제로는 체크인됨
           if (list && act === listAct) list[id] = { name: s.name || '', st: '신청', ci: res.at || Date.now() };
           if (act === activity) counts(res);
-          if (my === shown) { result('ok', '✅', '입장 확인', name, '방금 신청한 학생이라 서버에서 확인했어요 · ' + hhmm(res.at)); last = req; $('undo').classList.remove('hide'); }
+          if (my === shown) { result('ok', '✅', '신청 확인', name, '방금 신청한 학생이라 서버에서 확인했어요 · ' + hhmm(res.at)); last = req; $('undo').classList.remove('hide'); }
           else addFix('✅ ' + name + ' — 명단에 없다고 떴지만 실제로는 신청자예요. 체크인 처리했어요.');
           return;
         }
@@ -473,7 +483,7 @@
     loc.ci = Date.now(); bump(1);
     const req = Object.assign({ pin: pin, activity: activity }, who);
     last = req; $('undo').classList.remove('hide');
-    result('ok', '✅', '입장 확인', name, hhmm(loc.ci) + ' 체크인 · 학생증 이름과 같은지 확인하세요');
+    result('ok', '✅', '신청 확인', name, hhmm(loc.ci) + ' 체크인 · 학생증 이름과 같은지 확인하세요');
     const my = shown;
     $('sync').textContent = '⏳ 저장 중…';
     const act = activity;
@@ -494,8 +504,8 @@
           if (my === shown) $('sync').textContent = res.result === 'ok' ? '✓ 저장됨' : '✓ 이미 체크인돼 있었어요 (' + hhmm(res.at) + ')';
           return next();
         }
-        if (res.result === 'cancelled') { loc.st = '취소'; return fail('실제로는 신청을 취소한 학생이에요. 입장 확인이 아니에요!'); }
-        if (res.result === 'not_registered') { delete list[id]; return fail('실제로는 이 체험 신청 내역이 없어요. 입장 확인이 아니에요!'); }
+        if (res.result === 'cancelled') { loc.st = '취소'; return fail('실제로는 신청을 취소한 학생이에요. 신청 확인이 아니에요!'); }
+        if (res.result === 'not_registered') { delete list[id]; return fail('실제로는 이 체험 신청 내역이 없어요. 신청 확인이 아니에요!'); }
         fail('확인하지 못했어요.', true);
       }, () => fail('인터넷이 불안정해서 저장하지 못했어요.', true));
     }));
@@ -524,7 +534,7 @@
       switch (res.result) {
         case 'ok':
           last = req; $('undo').classList.remove('hide');
-          return result('ok', '✅', '입장 확인', name, hhmm(res.at) + ' 체크인 · 학생증 이름과 같은지 확인하세요');
+          return result('ok', '✅', '신청 확인', name, hhmm(res.at) + ' 체크인 · 학생증 이름과 같은지 확인하세요');
         case 'already':
           return result('warn', '⚠️', '이미 체크인됨', name, hhmm(res.at) + '에 이미 체크인했어요.');
         case 'cancelled':
@@ -540,9 +550,11 @@
 
   $('fId').addEventListener('submit', e => {
     e.preventDefault();
-    const id = $('sid').value.trim(); if (!id) return;
+    const raw = $('sid').value.trim(); if (!raw) return;
     $('sid').value = '';
-    checkIn({ studentId: id });
+    const who = parseCode(raw) || { studentId: raw.replace(/\s/g, '') };
+    checkIn(who);
+    setTimeout(focusSid, 0);
   });
 
   $('undo').addEventListener('click', () => {
@@ -611,6 +623,7 @@
     stream = null;
     $('scanBox').classList.add('hide');
     scanIdle();
+    setTimeout(focusSid, 0);
   }
   function scanIdle() {
     $('bScan').textContent = '📷 학생증 스캔 시작';
@@ -654,6 +667,8 @@
     checkIn(who, () => setTimeout(() => { busyScan = false; $('paused').classList.add('hide'); }, 1200));
   }
   window.__scan = onScan;   // 테스트용
+  $('sid').addEventListener('blur', () => setTimeout(focusSid, 150));
+  document.addEventListener('click', () => setTimeout(focusSid, 150));
 
   start();
 </script>
