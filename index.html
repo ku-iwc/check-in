@@ -136,6 +136,8 @@
   #undo { display:block; width:auto; margin:-6px auto 12px; padding:8px 14px; font-size:14px; font-weight:600; background:none; border:0; color:var(--sub); text-decoration:underline; text-underline-offset:3px; }
   /* 스캔 칸 위 1초 결과 */
   #scanCard { position:relative; }
+  #idCard form { display:flex; gap:8px; } #idCard input { margin:0; flex:1; min-width:0; } #idCard button { width:auto; padding:0 18px; white-space:nowrap; }
+  #sid:focus { outline:3px solid var(--brand); outline-offset:1px; border-color:var(--brand); }
   #scanCard { min-height:140px; display:flex; flex-direction:column; justify-content:center; }
   #res { position:absolute; inset:0; z-index:5; margin:0; border-radius:14px; pointer-events:none;
          display:flex; flex-direction:column; justify-content:center; padding:10px 16px; text-align:left; }
@@ -199,6 +201,14 @@
       <div class="pct" id="pct">0%</div>
     </div>
 
+    <div class="card" id="idCard">
+      <h2>학번 / 바코드로 체크인</h2>
+      <form id="fId">
+        <input id="sid" inputmode="numeric" placeholder="학번 또는 바코드" autocomplete="off" autofocus required>
+        <button id="bId">체크인</button>
+      </form>
+    </div>
+
     <div class="card" id="scanCard">
       <div class="scan hide" id="scanBox">
         <video id="cam" playsinline muted></video>
@@ -215,13 +225,6 @@
     <button class="line hide" id="undo">↩︎ 방금 체크인 되돌리기</button>
 
 
-    <div class="card" style="margin-top:14px">
-      <h2>QR이 없는 학생 (학번으로 체크인)</h2>
-      <form id="fId">
-        <input id="sid" inputmode="numeric" placeholder="학번 입력 또는 바코드 스캐너" autocomplete="off" required>
-        <button id="bId">체크인</button>
-      </form>
-    </div>
     <p class="guide"><b>다음 학생</b>: 결과가 바로 뜨고 약 1초 뒤 다음 스캔을 시작해요. 같은 학생증은 10초 동안 다시 읽지 않아요.</p>
   </div>
 </div>
@@ -669,6 +672,8 @@
   window.__scan = onScan;   // 테스트용
   $('sid').addEventListener('blur', () => setTimeout(focusSid, 150));
   document.addEventListener('click', () => setTimeout(focusSid, 150));
+  window.addEventListener('focus', () => setTimeout(focusSid, 0));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(focusSid, 0); });
 
   start();
 </script>
