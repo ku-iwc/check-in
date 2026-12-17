@@ -68,6 +68,13 @@
   svg.sw { width:1.3em; height:1.3em; vertical-align:-0.3em; }
   .items button .lb { display:block; white-space:nowrap; word-break:keep-all; }
   .stu .saving { font-size:12px; color:var(--sub); text-align:right; min-height:16px; margin-top:6px; }
+  button.big { font-size:20px; padding:18px; border-radius:14px; margin-top:6px; }
+  .bigbox { border-radius:14px; padding:14px; text-align:center; font-weight:800; font-size:19px; margin-top:6px; }
+  .bigbox small { display:block; font-size:13px; font-weight:600; margin-top:2px; }
+  .bigbox.ok { background:var(--ok-bg); color:var(--ok); border:2px solid var(--ok); }
+  .bigbox.warn { background:var(--warn-bg); color:var(--warn); border:2px solid var(--warn); }
+  .sub { display:flex; justify-content:space-between; align-items:center; margin-top:8px; }
+  .sub button { width:auto; padding:6px 4px; background:none; color:var(--sub); font-size:13px; font-weight:600; }
   .hide { display:none !important; }
 </style>
 </head>
@@ -119,7 +126,7 @@
     <p class="err" id="err"></p>
     <div id="list"></div>
 
-    <p class="guide"><b>방법</b>: 학생증을 스캔하거나 학번·이름·이메일로 찾기 → 건네준 항목을 눌러 초록색으로 바꾸기. 잘못 눌렀으면 한 번 더 누르면 취소돼요.<br>
+    <p class="guide"><b>방법</b>: 학생증을 스캔하거나 학번·이름·이메일로 찾기 → <b>✅ 모두 받음</b> 한 번. 일부만 줄 때는 '일부만 줄 때 ▸'를 펼쳐서 하나씩 눌러요. 잘못 눌렀으면 '↩︎ 되돌리기'.<br>
       <b>본인 확인</b>: 화면의 이름과 학생증 이름이 같은지 꼭 확인하세요.</p>
     <button type="button" class="link" id="resetPin">🔑 PIN 다시 입력하기</button>
   </div>
@@ -198,6 +205,7 @@
 
   /* ---------- 명단 (PIN 확인 때 한 번 받아 두고, 찾기는 휴대폰 안에서 바로) ---------- */
   let roster = null, order = [];
+  let fresh = {}, openMap = {};   // 방금 이 화면에서 '모두 받음'을 누른 학생 / '일부만 줄 때'를 펼친 학생
   const pending = {};                       // 학번 → 저장 중인 요청 수
   const normQ = x => String(x || '').replace(/[\s​-‍﻿]/g, '').toLowerCase();
   function loadRoster(list) {
@@ -245,7 +253,7 @@
     scanDone(fromScan);
     markResult();
     $('err').textContent = '';
-    students = list;
+    students = list; fresh = {}; openMap = {};
     renderList(more);
     if (navigator.vibrate) navigator.vibrate(100);
   }
@@ -313,7 +321,6 @@
     c.append(el('div', 'meta', st.id + (st.email ? ' · ' + st.email : '')));
     const bd = el('div');
     bd.append(el('span', 'badge ' + (st.dorm ? 'b-dorm' : 'b-gen'), st.dorm ? '🏠 ' + (st.dormName || '기숙사 입소') : '일반 (기숙사 X)'));
-    if (all) bd.append(el('span', 'badge b-done', '✅ 모두 수령'));
     c.append(bd);
     if (st.memo) c.append(el('div', 'memo', '📝 ' + st.memo));
     const sr = el('div', 'sizerow');
@@ -326,20 +333,40 @@
     sel.addEventListener('change', () => { if (st.shirt) save(st.id, {}, sel.value); });   // 이미 준 뒤 사이즈만 바꿈
     sr.append(el('span', null, '지급:'), sel);
     c.append(sr);
-    const it = el('div', 'items');
-    [['package', '📦', '웰컴패키지'], ['card', '🪪', '학생증'], ['shirt', SHIRT, '맨투맨']].forEach(([k, icon, label]) => {
-      const b = el('button', st[k] ? 'on' : null); b.type = 'button';
-      const ic = el('span', 'ic'); ic.innerHTML = (st[k] ? '✓ ' : '') + icon;
-      b.append(ic, el('span', 'lb', label));
-      b.append(el('small', null, st[k] ? st[k] + (k === 'shirt' && st.givenSize ? ' · ' + st.givenSize : '') : '미수령'));
-      b.addEventListener('click', () => save(st.id, { [k]: !st[k] }, sel.value));
-      it.append(b);
-    });
-    c.append(it);
-    if (!all) {
-      const a = el('button', null, '✅ 세 가지 모두 건넴'); a.type = 'button';
-      a.addEventListener('click', () => save(st.id, { package: true, card: true, shirt: true }, sel.value));
+    const any = st.package || st.card || st.shirt;
+    const when = st.package || st.card || st.shirt || '';
+    // 큰 버튼 하나로 끝. 이미 다 받은 학생이면 크게 경고 (중복 지급 방지)
+    if (all) {
+      c.append(fresh[st.id]
+        ? (() => { const b = el('div', 'bigbox ok', '✅ 수령 완료'); b.append(el('small', null, when + ' · 다음 학생을 찍으세요')); return b; })()
+        : (() => { const b = el('div', 'bigbox warn', '⚠️ 이미 받은 학생이에요'); b.append(el('small', null, when + ' 수령 · 다시 주지 마세요')); return b; })());
+    } else {
+      const a = el('button', 'big', any ? '✅ 나머지 모두 받음' : '✅ 모두 받음'); a.type = 'button';
+      a.addEventListener('click', () => { fresh[st.id] = true; save(st.id, { package: true, card: true, shirt: true }, sel.value); });
       c.append(a);
+    }
+    const isOpen = openMap[st.id] != null ? openMap[st.id] : (any && !all);
+    const sub = el('div', 'sub');
+    const tg = el('button', null, isOpen ? '일부만 줄 때 ▾' : '일부만 줄 때 ▸'); tg.type = 'button';
+    tg.addEventListener('click', () => { openMap[st.id] = !isOpen; rerender(st.id); });
+    sub.append(tg);
+    if (any) {
+      const u = el('button', null, '↩︎ 되돌리기'); u.type = 'button';
+      u.addEventListener('click', () => { fresh[st.id] = false; openMap[st.id] = false; save(st.id, { package: false, card: false, shirt: false }, sel.value); });
+      sub.append(u);
+    }
+    c.append(sub);
+    if (isOpen) {
+      const it = el('div', 'items');
+      [['package', '📦', '웰컴패키지'], ['card', '🪪', '학생증'], ['shirt', SHIRT, '맨투맨']].forEach(([k, icon, label]) => {
+        const b = el('button', st[k] ? 'on' : null); b.type = 'button';
+        const ic = el('span', 'ic'); ic.innerHTML = (st[k] ? '✓ ' : '') + icon;
+        b.append(ic, el('span', 'lb', label));
+        b.append(el('small', null, st[k] ? st[k] + (k === 'shirt' && st.givenSize ? ' · ' + st.givenSize : '') : '미수령'));
+        b.addEventListener('click', () => { const ch = { [k]: !st[k] }; if (!st[k] && ['package', 'card', 'shirt'].every(x => x === k || st[x])) fresh[st.id] = true; save(st.id, ch, sel.value); });
+        it.append(b);
+      });
+      c.append(it);
     }
     c.append(el('div', 'saving', pending[st.id] > 0 ? '⏳ 저장 중…' : ''));
     return c;
