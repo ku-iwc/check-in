@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KU IWC 문화체험 체크인</title>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   :root { --ink:#1d1d1f; --sub:#6b6b70; --line:#e3e3e6; --brand:#8B0029; --brand-2:#F8EBEE;
           --ok:#1e7d3a; --ok-bg:#e6f4ea; --warn:#9a5b00; --warn-bg:#fff4dc; --bad:#b3261e; --bad-bg:#fdecea; }
@@ -56,6 +57,95 @@
   .listinfo { font-size:12px; color:var(--ok); margin-top:4px; }
   .fix { background:var(--bad-bg); color:var(--bad); border:2px solid var(--bad); border-radius:12px; padding:10px 12px; margin-bottom:10px; font-size:14px; font-weight:700; }
   .fix button { width:auto; padding:4px 10px; font-size:12px; margin-left:8px; background:#fff; color:var(--bad); border:1px solid var(--bad); }
+  /* ===== look ===== */
+  body { font-family:"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; letter-spacing:-0.01em; }
+  .wrap { padding-top:0; }
+  .top { margin:0 -16px 16px; padding:16px 16px 18px; color:#fff; border-radius:0 0 22px 22px;
+         background:radial-gradient(120% 120% at 100% 0%, #b3123f 0%, rgba(179,18,63,0) 60%), linear-gradient(160deg, #8B0029, #5e001c);
+         box-shadow:0 8px 22px rgba(139,0,41,.25); }
+  .top .brand { color:#fff; font-size:21px; letter-spacing:-0.02em; line-height:1.15; }
+  .top .brand small { display:block; font-size:12px; font-weight:600; opacity:.8; letter-spacing:.5px; }
+  .top .tag { color:rgba(255,255,255,.85); display:flex; align-items:center; gap:8px; }
+  .top button.back { background:rgba(255,255,255,.18); color:#fff; }
+  button.snd { width:auto; padding:5px 9px; font-size:15px; background:rgba(255,255,255,.18); color:#fff; border-radius:999px; }
+  .card { border:0; box-shadow:0 2px 12px rgba(0,0,0,.06); }
+  .act { border:0; box-shadow:0 2px 10px rgba(0,0,0,.06); border-left:5px solid var(--brand); }
+  /* 현재 체험 배너 */
+  .now { position:relative; overflow:hidden; color:#fff; display:block; padding:18px; min-height:150px;
+         background:linear-gradient(160deg, #8B0029, #3c0012) center/cover no-repeat; }
+  .now::before { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(40,0,12,.25), rgba(40,0,12,.85)); }
+  .now > * { position:relative; }
+  .now .tag { color:rgba(255,255,255,.8); }
+  .now .name { font-size:24px; color:#fff; }
+  .now button.link { color:rgba(255,255,255,.85); text-decoration:underline; }
+  .now .listinfo { color:#b9f5c9; }
+  .now .row { display:flex; justify-content:space-between; align-items:flex-end; gap:10px; margin-top:10px; }
+  .now .count b { color:#fff; font-size:38px; font-variant-numeric:tabular-nums; }
+  .now .count span { color:rgba(255,255,255,.85); }
+  .bar { height:8px; background:rgba(255,255,255,.25); border-radius:4px; overflow:hidden; margin-top:10px; }
+  .bar i { display:block; height:100%; width:0; background:#5ee08a; border-radius:4px; transition:width .4s; }
+  .pct { font-size:12px; color:rgba(255,255,255,.85); margin-top:4px; text-align:right; }
+  /* 결과 */
+  .result { box-shadow:0 2px 12px rgba(0,0,0,.06); }
+  .result .who { font-size:28px; font-weight:800; letter-spacing:-0.02em; }
+  .result .sid { font-size:16px; font-weight:700; opacity:.8; font-variant-numeric:tabular-nums; }
+  .result.pop { animation:pop .35s cubic-bezier(.2,1.5,.4,1); }
+  @keyframes pop { from { transform:scale(.92); } to { transform:none; } }
+  #flash { position:fixed; inset:0; pointer-events:none; z-index:90; opacity:0; }
+  #flash.go { animation:flash .7s ease-out; }
+  @keyframes flash { 0% { opacity:.55; } 100% { opacity:0; } }
+  /* 최근 체크인 */
+  .recent h2 { font-size:15px; display:flex; justify-content:space-between; }
+  .recent h2 small { font-weight:500; color:var(--sub); font-size:12px; }
+  .recent ul { list-style:none; margin:0; padding:0; }
+  .recent li { display:flex; justify-content:space-between; gap:8px; padding:8px 0; border-top:1px solid var(--line); font-size:14px; }
+  .recent li:first-child { border-top:0; }
+  .recent li b { font-weight:700; }
+  .recent li span { color:var(--sub); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .recent li.undone b { text-decoration:line-through; color:var(--sub); }
+  .recent .empty { font-size:13px; color:var(--sub); }
+  @media (prefers-reduced-motion: reduce) { #flash.go, .result.pop { animation:none; } }
+  /* ===== upgrade 2 ===== */
+  .now::before { background:linear-gradient(180deg, rgba(20,0,6,.15) 0%, rgba(20,0,6,.5) 45%, rgba(20,0,6,.92) 100%); }
+  .now .name { text-shadow:0 2px 10px rgba(0,0,0,.35); }
+  .now .listinfo { display:inline-block; margin-top:6px; padding:4px 10px; border-radius:999px; font-weight:600;
+                   background:rgba(0,0,0,.45); color:#c9f7d6; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+  .now .listinfo:empty { display:none; }
+  .now .count { background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.28); border-radius:14px; padding:6px 12px 8px;
+                backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); line-height:1.1; }
+  .now .count b { font-size:34px; }
+  .now .count span { font-size:13px; white-space:nowrap; }
+  .now .count { flex:none; }
+  .now .listinfo { white-space:nowrap; }
+  .pct { font-weight:700; }
+  /* 스캔 프레임: 크림슨 모서리 + 스캔 선 */
+  .scan .frame { border:0; border-radius:4px; --c:#ff3d6e;
+    background:
+      linear-gradient(var(--c),var(--c)) left top/32px 5px no-repeat, linear-gradient(var(--c),var(--c)) left top/5px 32px no-repeat,
+      linear-gradient(var(--c),var(--c)) right top/32px 5px no-repeat, linear-gradient(var(--c),var(--c)) right top/5px 32px no-repeat,
+      linear-gradient(var(--c),var(--c)) left bottom/32px 5px no-repeat, linear-gradient(var(--c),var(--c)) left bottom/5px 32px no-repeat,
+      linear-gradient(var(--c),var(--c)) right bottom/32px 5px no-repeat, linear-gradient(var(--c),var(--c)) right bottom/5px 32px no-repeat; }
+  .scan .frame::after { content:""; position:absolute; left:6%; right:6%; top:8%; height:3px; border-radius:2px;
+    background:linear-gradient(90deg, transparent, #ff6b8f, transparent); box-shadow:0 0 12px 2px rgba(255,80,120,.7);
+    animation:scanline 1.8s ease-in-out infinite alternate; }
+  @keyframes scanline { to { top:90%; } }
+  /* 결과 카드 */
+  .result { text-align:left; padding:16px 18px; }
+  .result .head { display:flex; align-items:center; gap:8px; }
+  .result .head .icon { font-size:28px; }
+  .result .head .title { font-size:21px; margin:0; }
+  .result .person { display:flex; align-items:center; gap:14px; margin-top:12px; }
+  .result .av { flex:none; width:58px; height:58px; border-radius:50%; background:currentColor; display:flex; align-items:center; justify-content:center; }
+  .result .av span { color:#fff; font-size:21px; font-weight:800; letter-spacing:-.02em; }
+  .result .who { font-size:26px; line-height:1.15; }
+  .result .sid { margin-top:2px; }
+  .result .detail { font-size:13px; margin-top:12px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .result .chip { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:999px; border:1.5px solid currentColor; background:rgba(255,255,255,.75); font-weight:700; }
+  .r-wait { text-align:center; }
+  .r-wait .head { justify-content:center; }
+  .r-wait .detail { justify-content:center; }
+  #undo { display:block; width:auto; margin:-6px auto 12px; padding:8px 14px; font-size:14px; font-weight:600; background:none; border:0; color:var(--sub); text-decoration:underline; text-underline-offset:3px; }
+  @media (prefers-reduced-motion: reduce) { .scan .frame::after { animation:none; } }
   .hide { display:none !important; }
 </style>
 </head>
@@ -64,7 +154,7 @@
   <div class="top">
     <div class="left">
       <button type="button" class="back hide" id="backBtn">← 뒤로</button>
-      <div class="brand">KU IWC 문화체험 체크인</div>
+      <div class="brand">KU IWC Check-in<small>문화체험 체크인</small></div>
     </div>
     <div class="tag">스태프 전용</div>
   </div>
@@ -90,14 +180,18 @@
 
   <!-- 3. 체크인 -->
   <div class="hide" id="vMain">
-    <div class="card now">
-      <div>
-        <div class="tag">현재 체험</div>
-        <div class="name" id="curName"></div>
-        <button class="link" id="chgAct">체험 바꾸기</button>
-        <div class="listinfo" id="listInfo"></div>
+    <div class="card now" id="nowCard">
+      <div class="tag">현재 체험</div>
+      <div class="name" id="curName"></div>
+      <div class="row">
+        <div>
+          <button class="link" id="chgAct">체험 바꾸기</button>
+          <div class="listinfo" id="listInfo"></div>
+        </div>
+        <div class="count"><b id="cntIn">0</b><span> / <span id="cntReg">0</span>명 체크인</span></div>
       </div>
-      <div class="count"><b id="cntIn">0</b><span> / <span id="cntReg">0</span>명 체크인</span></div>
+      <div class="bar"><i id="barFill"></i></div>
+      <div class="pct" id="pct">0%</div>
     </div>
 
     <div class="card" id="scanCard">
@@ -111,13 +205,13 @@
     </div>
 
     <div class="result r-wait" id="res">
-      <div class="icon">🪪</div>
-      <div class="title">학생증 QR을 비춰 주세요</div>
+      <div class="head"><span class="icon">🪪</span><span class="title">학생증 QR을 비춰 주세요</span></div>
       <div class="detail">결과가 여기 크게 나와요.</div>
     </div>
     <div class="sync" id="sync"></div>
     <div id="fixes"></div>
-    <button class="line hide" id="undo">방금 체크인 되돌리기</button>
+    <button class="line hide" id="undo">↩︎ 방금 체크인 되돌리기</button>
+
 
     <div class="card" style="margin-top:14px">
       <h2>QR이 없는 학생 (학번으로 체크인)</h2>
@@ -190,21 +284,61 @@
   }
   function hhmm(ms) { const d = new Date(ms + 9 * 3600e3); return ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2); }
 
+  /* 최근 체크인 (이 휴대폰에서 한 것, 최근 5명) */
+  const recentList = [];
+  function addRecent(who) { recentList.unshift({ who: who, at: Date.now(), undone: false }); recentList.length = Math.min(recentList.length, 5); drawRecent(); }
+  function drawRecent() {
+    const ul = $('recent'); if (!ul) return; ul.textContent = '';
+    if (!recentList.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = '아직 없어요'; return ul.append(li); }
+    recentList.forEach(x => {
+      const li = document.createElement('li'); if (x.undone) li.className = 'undone';
+      const b = document.createElement('b'); b.textContent = '✅ ' + x.who;
+      const t = document.createElement('span'); t.textContent = x.undone ? '되돌림' : hhmm(x.at);
+      li.append(b, t); ul.append(li);
+    });
+  }
   let shown = 0;   // 화면에 보이는 결과 번호 (뒤늦게 온 저장 결과가 다른 학생 화면을 덮지 않게)
   function result(kind, icon, title, who, detail) {
     shown++; $('sync').textContent = '';
     const r = $('res');
     r.className = 'result r-' + kind;
     r.textContent = '';
-    const add = (cls, t) => { if (!t) return; const d = document.createElement('div'); d.className = cls; d.textContent = t; r.append(d); };
-    add('icon', icon); add('title', title); add('who', who); add('detail', detail);
-    if (navigator.vibrate) navigator.vibrate(kind === 'ok' ? 120 : [80, 60, 80]);
+    if (kind !== 'ok') $('undo').classList.add('hide');           // 되돌리기는 ✅ 때만
+    const el = (tag, cls, t) => { const d = document.createElement(tag); if (cls) d.className = cls; if (t != null) d.textContent = t; return d; };
+    const head = el('div', 'head'); head.append(el('span', 'icon', icon), el('span', 'title', title)); r.append(head);
+    const parts = String(who || '').split(' · ');
+    const nm = parts.length > 1 ? parts[0] : String(who || '');
+    if (nm) {
+      const ini = nm.trim().split(/\s+/).slice(0, 2).map(w => /^\d+$/.test(w) ? w : w.charAt(0)).join('').toUpperCase() || '?';
+      const av = el('div', 'av'); av.append(el('span', '', ini));
+      const box = el('div'); box.append(el('div', 'who', nm));
+      if (parts.length > 1) box.append(el('div', 'sid', parts.slice(1).join(' · ')));
+      const pr = el('div', 'person'); pr.append(av, box); r.append(pr);
+    }
+    if (detail) {
+      const HINT = ' · 학생증 이름과 같은지 확인하세요';
+      const d = el('div', 'detail');
+      if (String(detail).indexOf(HINT) >= 0) { d.append(el('span', '', String(detail).replace(HINT, '')), el('span', 'chip', '🪪 학생증 이름 확인')); }
+      else d.textContent = detail;
+      r.append(d);
+    }
+    if (kind !== 'wait') {
+      r.classList.remove('pop'); void r.offsetWidth; r.classList.add('pop');
+      if (kind === 'ok' && title === '입장 확인') addRecent(who);
+    }
+
   }
   // 체크인 숫자 = 서버가 알려 준 숫자 + 아직 저장 중인 이 휴대폰의 체크인(되돌리기는 -)
   let srvIn = 0, pend = 0;
-  function showCnt() { $('cntIn').textContent = Math.max(0, srvIn + pend); }
+  function showCnt() {
+    const n = Math.max(0, srvIn + pend), all = parseInt($('cntReg').textContent, 10) || 0;
+    $('cntIn').textContent = n;
+    const raw = all ? Math.min(100, n / all * 100) : 0;
+    const txt = raw === 0 ? '0' : raw < 10 ? raw.toFixed(1) : String(Math.round(raw));
+    $('barFill').style.width = (n > 0 ? Math.max(raw, 2) : 0) + '%'; $('pct').textContent = txt + '% 완료';
+  }
   function counts(res) {
-    if (res && res.registered != null) { srvIn = res.checkedIn; $('cntReg').textContent = res.registered; showCnt(); }
+    if (res && res.registered != null) { $('cntReg').textContent = res.registered; srvIn = res.checkedIn; showCnt(); }
   }
 
   /* ---------- 시작 ---------- */
@@ -256,6 +390,8 @@
   function openMain(fromBack) {
     const a = acts.find(x => x.name === activity) || {};
     $('curName').textContent = activity;
+    setBanner(activity);
+    if (listAct !== activity) { recentList.length = 0; drawRecent(); }
     if (listAct !== activity) pend = 0;
     counts(a);
     show('vMain');
@@ -263,6 +399,19 @@
     if (fromBack !== true) remember('main');
     if (listAct !== activity) loadList();
     if (pendingCi) { const c = pendingCi; pendingCi = ''; checkIn({ ci: c }); }
+  }
+
+  // 체험 사진 배너 (GitHub에 올린 사진이 있으면 깔고, 없으면 크림슨 배경)
+  const PHOTO_BASE = 'https://ku-iwc.github.io/check-in/';
+  function setBanner(name) {
+    const n = String(name).toLowerCase();
+    const f = /cheer|응원/.test(n) ? 'ku-cheering.jpg' : /lotte|롯데/.test(n) ? 'ku-lotteworld.jpg'
+            : /taekwondo|태권/.test(n) ? 'ku-taekwondo.jpg' : /volley|배구/.test(n) ? 'ku-volleyball.jpg' : '';
+    const card = $('nowCard'); card.style.backgroundImage = '';
+    if (!f) return;
+    const img = new Image();
+    img.onload = () => { if (activity === name) card.style.backgroundImage = 'url("' + PHOTO_BASE + f + '")'; };
+    img.src = PHOTO_BASE + f;
   }
 
   /* ---------- 빠른 체크인: 체험을 고르면 신청 명단을 휴대폰에 받아 두고, 찍자마자 결과를 보여 줌 ---------- */
@@ -278,7 +427,7 @@
       list = {};
       res.students.forEach(([id, name, st, ci]) => { list[id] = { name: name, st: st, ci: ci || 0 }; });
       listAct = want;
-      $('listInfo').textContent = '⚡ 명단 ' + res.students.length + '명 준비됨 — 바로 확인돼요';
+      $('listInfo').textContent = '⚡ 명단 ' + res.students.length + '명 준비 완료';
     }, () => { if (want === activity) $('listInfo').textContent = ''; });
   }
   function bump(n) { pend += n; showCnt(); }
@@ -286,7 +435,35 @@
     const d = document.createElement('div'); d.className = 'fix'; d.textContent = text;
     const x = document.createElement('button'); x.type = 'button'; x.textContent = '확인'; x.addEventListener('click', () => d.remove());
     d.append(x); $('fixes').prepend(d);
-    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+
+  }
+  // 이 체험 명단에 없는 학번: 바로 ❌를 보여 주고, 혹시 방금 신청한 학생인지 서버에서 뒤늦게 확인
+  function fastNotListed(id, done) {
+    if (done) done();
+    result('bad', '❌', '이 체험 신청 내역 없음', id, activity + ' 신청 명단에 없는 학번이에요.');
+    const my = shown, act = activity;
+    $('sync').textContent = '⏳ 서버에서 한 번 더 확인 중…';
+    const req = { pin: pin, activity: act, studentId: id };
+    queue.p = queue.p.then(() => new Promise(next => {
+      run('staffCheckIn', req, res => {
+        next();
+        if (!res || !res.ok) { if (my === shown) $('sync').textContent = ''; return; }
+        const s = res.student || {};
+        const name = s.name ? s.name + (s.id ? ' · ' + s.id : '') : (s.id || id);
+        if (res.result === 'ok' || res.result === 'already') {      // 명단을 받은 뒤 신청한 학생 → 실제로는 체크인됨
+          if (list && act === listAct) list[id] = { name: s.name || '', st: '신청', ci: res.at || Date.now() };
+          if (act === activity) counts(res);
+          if (my === shown) { result('ok', '✅', '입장 확인', name, '방금 신청한 학생이라 서버에서 확인했어요 · ' + hhmm(res.at)); last = req; $('undo').classList.remove('hide'); }
+          else addFix('✅ ' + name + ' — 명단에 없다고 떴지만 실제로는 신청자예요. 체크인 처리했어요.');
+          return;
+        }
+        if (my !== shown) return;
+        if (res.notOnList) { $('sync').textContent = '✓ 확인: 지원자 명단에 없는 학번'; return; }
+        if (res.result === 'cancelled') { result('bad', '❌', '취소된 신청', name, '이 학생은 ' + act + ' 신청을 취소했어요.'); return; }
+        $('sync').textContent = '✓ 확인 완료' + (res.others && res.others.length ? ' · 신청한 체험: ' + res.others.join(', ') : ' · 신청한 체험 없음');
+        if (name) { const w = document.querySelector('#res .who'); if (w) w.textContent = name; const a = document.querySelector('#res .av span'); if (a) a.textContent = name.trim().split(/\s+/).slice(0, 2).map(x => /^\d+$/.test(x) ? x : x.charAt(0)).join('').toUpperCase(); }
+      }, () => { next(); if (my === shown) $('sync').textContent = ''; });
+    }));
   }
   function fastCheckIn(id, loc, who, done) {
     const name = (loc.name || '') + ' · ' + id;
@@ -328,6 +505,7 @@
   function checkIn(who, done) {
     const fid = who.studentId ? normId(who.studentId) : '';
     if (list && listAct === activity && fid && list[fid]) return fastCheckIn(fid, list[fid], { studentId: fid }, done);
+    if (list && listAct === activity && fid) return fastNotListed(fid, done);   // 명단에 없으면 바로 알려 주고, 서버 확인은 뒤에서
     $('undo').classList.add('hide');
     result('wait', '⏳', '확인 중…', '', '');
     const req = Object.assign({ pin: pin, activity: activity }, who);
@@ -375,6 +553,7 @@
     const dec = !!(list && id && list[id] && list[id].ci);
     if (dec) { list[id].ci = 0; bump(-1); }
     result('warn', '↩️', '체크인을 되돌렸어요', '', '다시 찍으면 체크인돼요.');
+    if (recentList[0] && !recentList[0].undone) { recentList[0].undone = true; drawRecent(); }
     queue.p = queue.p.then(() => new Promise(next => {
       const act = activity, quick = dec;
       run('staffUndo', req, res => {
@@ -468,7 +647,7 @@
     recent[text] = now;
     const who = parseCode(text);
     if (!who) {
-      if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
+
       return result('bad', '❓', '학번을 읽을 수 없는 QR', '', 'KU 학생증 QR인지 확인하거나 아래에 학번을 입력하세요.');
     }
     busyScan = true; $('paused').classList.remove('hide');
