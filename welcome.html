@@ -83,7 +83,7 @@
   .chip.on { background:var(--brand); color:#fff; border-color:var(--brand); }
   .needmsg { color:var(--warn); font-weight:700; font-size:14px; margin-top:8px; text-align:center; }
   .b-nat { background:#f3eefc; color:#5b3fa0; font-size:14px; padding:4px 11px; }
-  /* 데스크(기숙사) 고르기 */
+  /* 건물(기숙사) 고르기 */
   .stlist { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .stlist button { padding:18px 8px; font-size:18px; background:#fff; color:var(--ink); border:2px solid var(--line); }
   .stlist button.all { grid-column:1 / -1; font-size:15px; color:var(--sub); }
@@ -96,15 +96,84 @@
   .stu.blocked { border-color:var(--bad); opacity:.95; }
   .hide { display:none !important; }
 </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  /* ===== 디자인 다듬기 ===== */
+  :root { --ink:#1b1416; --sub:#76696d; --line:#ece6e7; --brand:#8B0029; --brand-d:#5e001c; --brand-2:#f7e9ed;
+          --bg:#f5f1ef; --shadow:0 1px 2px rgba(60,10,25,.05), 0 10px 28px -12px rgba(60,10,25,.16); }
+  body { font-family:"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+         background:var(--bg); background-image:radial-gradient(1200px 420px at 50% -220px, rgba(139,0,41,.10), transparent 70%);
+         background-attachment:fixed; letter-spacing:-.01em; -webkit-font-smoothing:antialiased; }
+  .wrap { padding:16px 16px 48px; }
+  /* 헤더 */
+  .top { position:relative; overflow:hidden; background:linear-gradient(135deg,#a3002f 0%,var(--brand) 45%,var(--brand-d) 100%);
+         color:#fff; border-radius:22px; padding:18px 20px; margin-bottom:16px; box-shadow:0 14px 30px -14px rgba(94,0,28,.55); }
+  .top::after { content:""; position:absolute; right:-40px; top:-60px; width:190px; height:190px; border-radius:50%;
+         border:28px solid rgba(255,255,255,.07); pointer-events:none; }
+  .top .left { position:relative; z-index:1; }
+  .brand { color:#fff; font-size:22px; font-weight:800; line-height:1.15; letter-spacing:-.02em; }
+  .brand .eyebrow { display:block; white-space:nowrap; font-size:11px; font-weight:700; letter-spacing:.14em; opacity:.72; margin-bottom:3px; }
+  .tag { position:relative; z-index:1; color:#fff; font-size:11px; font-weight:700; letter-spacing:.08em;
+         background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.25); padding:5px 10px; border-radius:999px; }
+  button.back { background:rgba(255,255,255,.18); color:#fff; border:1px solid rgba(255,255,255,.28); }
+  /* 카드 · 입력 · 버튼 */
+  .card { border:1px solid rgba(236,230,231,.8); border-radius:20px; padding:20px; box-shadow:var(--shadow); }
+  h2 { font-size:18px; font-weight:800; letter-spacing:-.02em; }
+  input { border:1.5px solid var(--line); border-radius:12px; background:#fcfafa; transition:border-color .15s, box-shadow .15s; }
+  input:focus { outline:none; border-color:var(--brand); background:#fff; box-shadow:0 0 0 4px rgba(139,0,41,.12); }
+  button { border-radius:12px; background:linear-gradient(180deg,#9c0030,var(--brand)); box-shadow:0 6px 14px -8px rgba(139,0,41,.7);
+           transition:transform .08s, box-shadow .15s, filter .15s; }
+  button:active { transform:scale(.98); }
+  button.link, .sub button { box-shadow:none; background:none; }
+  button.line2 { background:#fff; border:1.5px solid rgba(139,0,41,.35); box-shadow:none; }
+  .finder button { border-radius:12px; }
+  /* 건물 고르기 */
+  #vSt h2 { font-size:21px; margin-bottom:4px; }
+  .stlist { gap:12px; }
+  .stlist button { position:relative; text-align:left; padding:18px 16px 16px; font-size:19px; font-weight:800; border-radius:16px;
+                   background:#fff; color:var(--ink); border:1.5px solid var(--line); box-shadow:0 2px 8px -4px rgba(60,10,25,.12); }
+  .stlist button::after { content:"→"; position:absolute; right:14px; top:50%; transform:translateY(-50%); color:var(--brand); opacity:.35; font-weight:700; }
+  .stlist button:hover { border-color:var(--brand); box-shadow:0 10px 20px -12px rgba(139,0,41,.45); }
+  .stlist button small { font-size:13px; font-weight:600; color:var(--brand); margin-top:6px; }
+  .stlist button.all { text-align:center; font-size:15px; font-weight:700; color:var(--sub); background:transparent; border-style:dashed; box-shadow:none; }
+  .stlist button.all::after { content:none; }
+  /* 지금 건물 */
+  .desk { background:linear-gradient(135deg,#2a1d20,#120c0e); border-radius:18px; padding:14px 18px; box-shadow:var(--shadow); }
+  .desk small { letter-spacing:.06em; opacity:.6; }
+  .desk b { font-size:21px; letter-spacing:-.02em; }
+  .desk button { background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.2); box-shadow:none; border-radius:999px; padding:8px 14px; }
+  /* 현황 */
+  .stats { gap:12px; }
+  .stats > div { border:1px solid rgba(236,230,231,.8); border-radius:18px; padding:14px 16px; box-shadow:var(--shadow); }
+  .stats small { font-weight:700; }
+  .stats b { font-size:30px; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-.03em; }
+  .pg { height:6px; background:#f1e7ea; border-radius:99px; overflow:hidden; margin:8px 0 6px; }
+  .pg i { display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,#c2185b,var(--brand)); transition:width .4s ease; }
+  /* 학생 카드 */
+  .stu { border:1.5px solid var(--line); border-radius:20px; padding:18px; box-shadow:var(--shadow); }
+  .stu.done { border-color:#9fd3ae; background:linear-gradient(180deg,#f3fbf5,#fff 60%); }
+  .stu .nm { font-size:24px; letter-spacing:-.02em; }
+  .stu .saving:empty { min-height:0; margin:0; }
+  .b-dorm { background:var(--brand-2); color:var(--brand); }
+  .chip { border-radius:10px; box-shadow:none; background:#fff; }
+  .chip.on { background:var(--brand); box-shadow:0 6px 12px -8px rgba(139,0,41,.8); }
+  .items button { background:#fff; box-shadow:none; border-radius:12px; }
+  button.big { border-radius:16px; font-size:21px; padding:19px; background:linear-gradient(180deg,#a5002f,#7a0024); box-shadow:0 12px 22px -12px rgba(139,0,41,.8); }
+  .bigbox { border-radius:16px; }
+  .result { border-radius:18px; }
+  .guide { line-height:1.65; }
+  #vMain > .guide { background:#fff; border:1px solid var(--line); border-radius:16px; padding:14px 16px; font-size:13px; }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
     <div class="left">
       <button type="button" class="back hide" id="backBtn">← 뒤로</button>
-      <div class="brand">KU IWC 체크인</div>
+      <div class="brand"><span class="eyebrow">KU · IWC 2026-27</span>웰컴 체크인</div>
     </div>
-    <div class="tag">스태프 전용</div>
+    <div class="tag">STAFF ONLY</div>
   </div>
 
   <!-- 1. PIN -->
@@ -119,20 +188,20 @@
     <p class="guide" style="margin:10px 0 0">한 번 입력하면 이 휴대폰에서는 다시 묻지 않아요.</p>
   </div>
 
-  <!-- 1-2. 데스크 고르기 -->
+  <!-- 1-2. 건물 고르기 -->
   <div class="card hide" id="vSt">
-    <h2>어느 데스크에서 나눠 주나요?</h2>
+    <h2>어느 건물에서 나눠 주나요?</h2>
     <p class="guide" style="margin:0 0 12px">고른 기숙사 학생만 받을 수 있어요. 다른 학생은 '여기 학생이 아니에요'로 막혀요.</p>
     <div class="stlist" id="stList"></div>
   </div>
 
   <!-- 2. 배부 화면 -->
   <div class="hide" id="vMain">
-    <div class="desk"><div><small>지금 데스크</small><b id="deskName"></b></div><button type="button" id="deskChg">데스크 바꾸기</button></div>
+    <div class="desk"><div><small>지금 건물</small><b id="deskName"></b></div><button type="button" id="deskChg">건물 바꾸기</button></div>
     <div class="stats" style="margin-bottom:14px">
-      <div id="stDorm"><small id="stDormLab">🏠 기숙사 입소</small><b id="dDone">0</b><span> / <span id="dAll">0</span>명</span>
+      <div id="stDorm"><small id="stDormLab">🏠 기숙사 입소</small><b id="dDone">0</b><span> / <span id="dAll">0</span>명</span><div class="pg"><i id="dBar"></i></div>
         <div class="items3" id="byDorm"></div></div>
-      <div><small>전체</small><b id="aDone">0</b><span> / <span id="aAll">0</span>명</span>
+      <div><small>전체</small><b id="aDone">0</b><span> / <span id="aAll">0</span>명</span><div class="pg"><i id="aBar"></i></div>
         <div class="items3" id="items3"></div></div>
     </div>
 
@@ -179,8 +248,8 @@
   let pin = store.get('pin');
   let station = store.get('station');          // 기숙사 이름, 또는 'ALL'(모든 학생)
   const DORM_ORDER = ['프런티어(여)', '프런티어(남)', 'AI', 'CJ'];
-  const stLabel = () => station === 'ALL' ? '전체 (모든 학생)' : station + ' 데스크';
-  // 이 데스크에서 받을 수 있는 학생인지
+  const stLabel = () => station === 'ALL' ? '전체 (모든 학생)' : station + ' 건물';
+  // 이 건물에서 받을 수 있는 학생인지
   const mine = s => station === 'ALL' || (s.dorm && s.dormName === station);
   let students = [];
 
@@ -235,6 +304,9 @@
       $('dDone').textContent = n(st.dormDone); $('dAll').textContent = n(st.dorm);
     }
     $('aDone').textContent = n(st.done); $('aAll').textContent = n(st.total);
+    const pct = (a, b) => (Number(b) > 0 ? Math.min(100, Number(a || 0) / Number(b) * 100) : 0).toFixed(1) + '%';
+    $('dBar').style.width = pct($('dDone').textContent.replace(/,/g, ''), $('dAll').textContent.replace(/,/g, ''));
+    $('aBar').style.width = pct(st.done, st.total);
     $('items3').innerHTML = '📦 ' + n(st.pkg) + ' · 🪪 ' + n(st.card) + ' · ' + SHIRT + ' ' + n(st.shirt);
     const bd = $('byDorm'); bd.textContent = '';
     if (station && station !== 'ALL') return;
@@ -288,7 +360,7 @@
     show('vPin'); $('pin').focus();
   });
 
-  /* ---------- 데스크 고르기 ---------- */
+  /* ---------- 건물 고르기 ---------- */
   let lastStats = null;
   const dormCnt = () => {
     const set = {};
@@ -398,11 +470,11 @@
     const bd = el('div');
     bd.append(el('span', 'badge ' + (st.dorm ? 'b-dorm' : 'b-gen'), st.dorm ? '🏠 ' + (st.dormName || '기숙사 입소') : '일반 (기숙사 X)'));
     c.append(bd);
-    if (!mine(st)) {                                   // 다른 데스크 학생 → 막기
+    if (!mine(st)) {                                   // 다른 건물 학생 → 막기
       c.classList.add('blocked');
       const why = !st.dorm ? ['🚫 기숙사 배정 학생이 아니에요', '기숙사 외 학생 수령 때 받아 가요']
         : st.dormName === '미배정' ? ['🚫 기숙사 건물이 아직 배정 안 됐어요', '관리자에게 확인해 주세요']
-        : ['🚫 ' + st.dormName + ' 학생이에요', st.dormName + ' 데스크에서 받아 가세요'];
+        : ['🚫 ' + st.dormName + ' 학생이에요', st.dormName + ' 건물에서 받아 가세요'];
       const b = el('div', 'bigbox no', why[0]); b.append(el('small', null, why[1]));
       if (st.package || st.card || st.shirt) b.append(el('small', null, '(이미 받은 기록 있음: ' + (st.package || st.card || st.shirt) + ')'));
       c.append(b);
