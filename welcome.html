@@ -142,7 +142,7 @@
       </div>
       <div class="tag">STAFF ONLY</div>
     </div>
-    <div class="desk hide" id="deskBar"><span>🏠 <b id="deskName"></b></span><button type="button" id="deskChg">건물 바꾸기</button></div>
+    <div class="desk hide" id="deskBar"><span>🏠 <b id="deskName"></b></span><button type="button" id="deskChg">기숙사 바꾸기</button></div>
   </div>
 
   <!-- 1. PIN -->
@@ -159,8 +159,8 @@
 
   <!-- 1-2. 데스크 고르기 -->
   <div class="card hide" id="vSt">
-    <h2>어느 건물에서 나눠 주나요?</h2>
-    <p class="guide" style="margin:0 0 14px">고른 건물 학생만 받을 수 있어요. 다른 건물 학생은 막혀요.</p>
+    <h2>기숙사 선택</h2>
+    <p class="guide" style="margin:0 0 14px">선택한 기숙사의 학생만 체크인할 수 있어요.</p>
     <div class="stlist" id="stList"></div>
   </div>
 
@@ -443,7 +443,7 @@
     if (!mine(st)) {                                   // 다른 데스크 학생 → 막기
       c.classList.add('blocked');
       const why = !st.dorm ? ['🚫 기숙사 배정 학생이 아니에요', '기숙사 외 학생 수령 때 받아 가요']
-        : st.dormName === '미배정' ? ['🚫 기숙사 건물이 아직 배정 안 됐어요', '관리자에게 확인해 주세요']
+        : st.dormName === '미배정' ? ['🚫 기숙사가 아직 배정 안 됐어요', '관리자에게 확인해 주세요']
         : ['🚫 ' + st.dormName + ' 학생이에요', st.dormName + '에서 받아 가세요'];
       const b = el('div', 'bigbox no', why[0]); b.append(el('small', null, why[1]));
       if (st.package || st.card || st.shirt) b.append(el('small', null, '(이미 받은 기록 있음: ' + (st.package || st.card || st.shirt) + ')'));
