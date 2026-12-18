@@ -44,6 +44,7 @@
   .finder { display:flex; gap:8px; margin-top:12px; }
   .finder input { margin:0; }
   .finder button { width:auto; padding:0 18px; flex:none; }
+  button.line2 { background:#fff; color:var(--brand); border:2px solid var(--brand); padding:11px; font-size:15px; }
   /* 결과 */
   .result { border-radius:16px; padding:20px 18px; text-align:center; margin-bottom:14px; border:2px solid transparent; }
   .result .icon { font-size:40px; line-height:1; }
@@ -75,6 +76,24 @@
   .bigbox.warn { background:var(--warn-bg); color:var(--warn); border:2px solid var(--warn); }
   .sub { display:flex; justify-content:space-between; align-items:center; margin-top:8px; }
   .sub button { width:auto; padding:6px 4px; background:none; color:var(--sub); font-size:13px; font-weight:600; }
+  .sizelab { font-size:14px; margin:12px 0 6px; } .sizelab b { color:var(--brand); }
+  .chips { display:grid; grid-template-columns:repeat(6, 1fr); gap:5px; border-radius:10px; }
+  .chips.need { outline:3px solid var(--warn); outline-offset:3px; }
+  .chip { padding:10px 0; font-size:14px; font-weight:800; background:#fff; color:var(--ink); border:2px solid var(--line); border-radius:9px; }
+  .chip.on { background:var(--brand); color:#fff; border-color:var(--brand); }
+  .needmsg { color:var(--warn); font-weight:700; font-size:14px; margin-top:8px; text-align:center; }
+  .b-nat { background:#f3eefc; color:#5b3fa0; font-size:14px; padding:4px 11px; }
+  /* 데스크(기숙사) 고르기 */
+  .stlist { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .stlist button { padding:18px 8px; font-size:18px; background:#fff; color:var(--ink); border:2px solid var(--line); }
+  .stlist button.all { grid-column:1 / -1; font-size:15px; color:var(--sub); }
+  .stlist button small { display:block; font-size:12px; font-weight:500; color:var(--sub); margin-top:2px; }
+  .desk { display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--brand); color:#fff;
+          border-radius:14px; padding:12px 16px; margin-bottom:14px; }
+  .desk b { font-size:20px; } .desk small { display:block; font-size:12px; opacity:.85; }
+  .desk button { width:auto; padding:8px 12px; font-size:13px; background:rgba(255,255,255,.18); }
+  .bigbox.no { background:var(--bad-bg); color:var(--bad); border:2px solid var(--bad); }
+  .stu.blocked { border-color:var(--bad); opacity:.95; }
   .hide { display:none !important; }
 </style>
 </head>
@@ -100,10 +119,18 @@
     <p class="guide" style="margin:10px 0 0">한 번 입력하면 이 휴대폰에서는 다시 묻지 않아요.</p>
   </div>
 
+  <!-- 1-2. 데스크 고르기 -->
+  <div class="card hide" id="vSt">
+    <h2>어느 데스크에서 나눠 주나요?</h2>
+    <p class="guide" style="margin:0 0 12px">고른 기숙사 학생만 받을 수 있어요. 다른 학생은 '여기 학생이 아니에요'로 막혀요.</p>
+    <div class="stlist" id="stList"></div>
+  </div>
+
   <!-- 2. 배부 화면 -->
   <div class="hide" id="vMain">
+    <div class="desk"><div><small>지금 데스크</small><b id="deskName"></b></div><button type="button" id="deskChg">데스크 바꾸기</button></div>
     <div class="stats" style="margin-bottom:14px">
-      <div id="stDorm"><small>🏠 기숙사 입소</small><b id="dDone">0</b><span> / <span id="dAll">0</span>명</span>
+      <div id="stDorm"><small id="stDormLab">🏠 기숙사 입소</small><b id="dDone">0</b><span> / <span id="dAll">0</span>명</span>
         <div class="items3" id="byDorm"></div></div>
       <div><small>전체</small><b id="aDone">0</b><span> / <span id="aAll">0</span>명</span>
         <div class="items3" id="items3"></div></div>
@@ -115,19 +142,20 @@
         <div class="frame"></div>
         <div class="paused hide" id="paused">찾는 중…</div>
       </div>
-      <p class="scanmsg" id="scanMsg">학생증 QR(또는 학생 휴대폰의 My QR code)을 비추면 바로 찾아요.</p>
-      <button id="bScan">📷 학생증 스캔 시작</button>
-      <form id="fFind" class="finder">
-        <input id="q" placeholder="학번 · 이름 · 이메일로 찾기" autocomplete="off" required>
+      <h2>학생이 말한 학번 · 이름 · 이메일로 찾기</h2>
+      <form id="fFind" class="finder" style="margin:0 0 12px">
+        <input id="q" placeholder="학번 · 이름 · 이메일" autocomplete="off" autofocus required>
         <button id="bFind">찾기</button>
       </form>
+      <p class="scanmsg" id="scanMsg">학생 휴대폰의 My QR code가 있으면 카메라로도 찾을 수 있어요.</p>
+      <button id="bScan" class="line2">📷 휴대폰 QR 스캔</button>
     </div>
 
     <p class="err" id="err"></p>
     <div id="list"></div>
 
-    <p class="guide"><b>방법</b>: 학생증을 스캔하거나 학번·이름·이메일로 찾기 → <b>✅ 모두 받음</b> 한 번. 일부만 줄 때는 '일부만 줄 때 ▸'를 펼쳐서 하나씩 눌러요. 잘못 눌렀으면 '↩︎ 되돌리기'.<br>
-      <b>본인 확인</b>: 화면의 이름과 학생증 이름이 같은지 꼭 확인하세요.</p>
+    <p class="guide"><b>방법</b>: 학생에게 학번·이름·이메일 중 하나를 듣고 찾기 → <b>✅ 모두 받음</b> 한 번. 일부만 줄 때는 '일부만 줄 때 ▸'를 펼쳐서 하나씩 눌러요. 잘못 눌렀으면 '↩︎ 되돌리기'.<br>
+      <b>본인 확인</b>: 이름으로 찾았으면 학번을, 학번으로 찾았으면 이름을 한 번 더 물어보세요.</p>
     <button type="button" class="link" id="resetPin">🔑 PIN 다시 입력하기</button>
   </div>
 </div>
@@ -142,17 +170,22 @@
     get(k) { try { return localStorage.getItem('kuiwcw_' + k) || ''; } catch (e) { return ''; } },
     set(k, v) { try { v ? localStorage.setItem('kuiwcw_' + k, v) : localStorage.removeItem('kuiwcw_' + k); } catch (e) {} },
   };
-  const SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'];
+  const SIZES = ['S', 'M', 'L', 'XL', '2XL', '3XL'];
   // 아이보리 맨투맨 아이콘 (맨투맨 이모지가 없어서 직접 그림)
   const SHIRT = '<svg class="sw" viewBox="0 0 32 32" aria-hidden="true"><g fill="#F4ECDC" stroke="#9C8C70" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">'
     + '<path d="M11.5 5.2C13 7.2 19 7.2 20.5 5.2L25.6 7.3C27.2 8 28.2 9.4 28.4 11.1L29.8 23.6L26.2 24.4L24.4 14.2L24.4 26.6L7.6 26.6L7.6 14.2L5.8 24.4L2.2 23.6L3.6 11.1C3.8 9.4 4.8 8 6.4 7.3Z"/>'
     + '<path d="M7.6 24.3H24.4M2.5 21.6L6.1 22.4M29.5 21.6L25.9 22.4M11.5 5.2C13 8.6 19 8.6 20.5 5.2" fill="none"/></g></svg>';
   const device = (() => { let d = store.get('dev'); if (!d) { d = 'Staff-' + Math.random().toString(36).slice(2, 6).toUpperCase(); store.set('dev', d); } return d; })();
   let pin = store.get('pin');
+  let station = store.get('station');          // 기숙사 이름, 또는 'ALL'(모든 학생)
+  const DORM_ORDER = ['프런티어(여)', '프런티어(남)', 'AI', 'CJ'];
+  const stLabel = () => station === 'ALL' ? '전체 (모든 학생)' : station + ' 데스크';
+  // 이 데스크에서 받을 수 있는 학생인지
+  const mine = s => station === 'ALL' || (s.dorm && s.dormName === station);
   let students = [];
 
   function show(v) {
-    ['vPin', 'vMain'].forEach(x => $(x).classList.toggle('hide', x !== v));
+    ['vPin', 'vSt', 'vMain'].forEach(x => $(x).classList.toggle('hide', x !== v));
     if (v !== 'vMain' && scanning) stopScan();
     syncBack();
     window.scrollTo(0, 0);
@@ -193,11 +226,18 @@
   function stats(st) {
     if (!st) return;
     const n = x => Number(x || 0).toLocaleString();
-    $('stDorm').classList.toggle('hide', !st.dorm);
-    $('dDone').textContent = n(st.dormDone); $('dAll').textContent = n(st.dorm);
+    if (station && station !== 'ALL') {
+      const b = (st.byDorm || {})[station] || { done: 0, all: 0 };
+      $('stDorm').classList.remove('hide'); $('stDormLab').textContent = '🏠 ' + station;
+      $('dDone').textContent = n(b.done); $('dAll').textContent = n(b.all);
+    } else {
+      $('stDorm').classList.toggle('hide', !st.dorm); $('stDormLab').textContent = '🏠 기숙사 입소';
+      $('dDone').textContent = n(st.dormDone); $('dAll').textContent = n(st.dorm);
+    }
     $('aDone').textContent = n(st.done); $('aAll').textContent = n(st.total);
     $('items3').innerHTML = '📦 ' + n(st.pkg) + ' · 🪪 ' + n(st.card) + ' · ' + SHIRT + ' ' + n(st.shirt);
     const bd = $('byDorm'); bd.textContent = '';
+    if (station && station !== 'ALL') return;
     Object.keys(st.byDorm || {}).forEach(k => {
       const d = document.createElement('div'); d.textContent = k + ' ' + n(st.byDorm[k].done) + '/' + n(st.byDorm[k].all); bd.append(d);
     });
@@ -205,9 +245,9 @@
 
   /* ---------- 명단 (PIN 확인 때 한 번 받아 두고, 찾기는 휴대폰 안에서 바로) ---------- */
   let roster = null, order = [];
-  let fresh = {}, openMap = {};   // 방금 이 화면에서 '모두 받음'을 누른 학생 / '일부만 줄 때'를 펼친 학생
+  let fresh = {}, openMap = {}, pick = {}, needSize = {};   // pick: 현장에서 고른 사이즈   // 방금 이 화면에서 '모두 받음'을 누른 학생 / '일부만 줄 때'를 펼친 학생
   const pending = {};                       // 학번 → 저장 중인 요청 수
-  const normQ = x => String(x || '').replace(/[\s​-‍﻿]/g, '').toLowerCase();
+  const normQ = x => String(x || '').replace(/[\s\u200B-\u200D\uFEFF]/g, '').toLowerCase();
   function loadRoster(list) {
     roster = {}; order = [];
     (list || []).forEach(s => { roster[s.id] = s; order.push(s.id); });
@@ -233,8 +273,9 @@
       $('bPin').disabled = false; $('bPin').textContent = '확인';
       if (!res.ok) { if (res.pinError) return pinFail(res); $('pinErr').textContent = res.message || ''; return show('vPin'); }
       loadRoster(res.students);
-      stats(res.stats);
-      show('vMain');
+      lastStats = res.stats;
+      if (station && (station === 'ALL' || dormNames().indexOf(station) >= 0)) enterDesk();
+      else pickDesk();
     }, () => { $('bPin').disabled = false; $('bPin').textContent = '확인'; });
   }
   $('fPin').addEventListener('submit', e => {
@@ -247,13 +288,47 @@
     show('vPin'); $('pin').focus();
   });
 
+  /* ---------- 데스크 고르기 ---------- */
+  let lastStats = null;
+  const dormCnt = () => {
+    const set = {};
+    order.forEach(id => { const s = roster[id]; if (s.dorm && s.dormName && s.dormName !== '미배정') set[s.dormName] = (set[s.dormName] || 0) + 1; });
+    return set;
+  };
+  function dormNames() {
+    const rank = k => { const i = DORM_ORDER.indexOf(k); return i < 0 ? 99 : i; };
+    return Object.keys(dormCnt()).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  }
+  function pickDesk() {
+    const box = $('stList'); box.textContent = '';
+    const names = dormNames(), cnt = dormCnt();
+    names.forEach(k => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = '🏠 ' + k;
+      const sm = document.createElement('small'); sm.textContent = (cnt[k] || 0) + '명'; b.append(sm);
+      b.addEventListener('click', () => { station = k; store.set('station', k); enterDesk(); });
+      box.append(b);
+    });
+    const a = document.createElement('button'); a.type = 'button'; a.className = 'all'; a.textContent = '전체 (모든 학생 · 기숙사 외 학생 포함)';
+    a.addEventListener('click', () => { station = 'ALL'; store.set('station', 'ALL'); enterDesk(); });
+    box.append(a);
+    show('vSt');
+  }
+  function enterDesk() {
+    $('deskName').textContent = stLabel();
+    clearResult(true);
+    stats(roster ? localStats() : lastStats);
+    show('vMain');
+    setTimeout(() => { try { $('q').focus({ preventScroll: true }); } catch (e) {} }, 0);
+  }
+  $('deskChg').addEventListener('click', pickDesk);
+
   /* ---------- 찾기 ---------- */
   function scanDone(fromScan) { if (fromScan) setTimeout(() => { busyScan = false; $('paused').classList.add('hide'); }, 1200); }
   function showStudents(list, more, fromScan) {
     scanDone(fromScan);
     markResult();
     $('err').textContent = '';
-    students = list; fresh = {}; openMap = {};
+    students = list; fresh = {}; openMap = {}; needSize = {};
     renderList(more);
     if (navigator.vibrate) navigator.vibrate(100);
   }
@@ -267,6 +342,7 @@
       }
       if (q.indexOf('@') < 0 && !/^\d+$/.test(qId) && qId.length >= 2) { // 이름 일부 → 바로
         const hits = order.map(id => roster[id]).filter(s => normQ(s.name).indexOf(qId) >= 0);
+        hits.sort((a, b) => (mine(b) ? 1 : 0) - (mine(a) ? 1 : 0));
         if (hits.length) return showStudents(hits.slice(0, 8), hits.length > 8, fromScan);
       }
     }
@@ -322,17 +398,35 @@
     const bd = el('div');
     bd.append(el('span', 'badge ' + (st.dorm ? 'b-dorm' : 'b-gen'), st.dorm ? '🏠 ' + (st.dormName || '기숙사 입소') : '일반 (기숙사 X)'));
     c.append(bd);
+    if (!mine(st)) {                                   // 다른 데스크 학생 → 막기
+      c.classList.add('blocked');
+      const why = !st.dorm ? ['🚫 기숙사 배정 학생이 아니에요', '기숙사 외 학생 수령 때 받아 가요']
+        : st.dormName === '미배정' ? ['🚫 기숙사 건물이 아직 배정 안 됐어요', '관리자에게 확인해 주세요']
+        : ['🚫 ' + st.dormName + ' 학생이에요', st.dormName + ' 데스크에서 받아 가세요'];
+      const b = el('div', 'bigbox no', why[0]); b.append(el('small', null, why[1]));
+      if (st.package || st.card || st.shirt) b.append(el('small', null, '(이미 받은 기록 있음: ' + (st.package || st.card || st.shirt) + ')'));
+      c.append(b);
+      return c;
+    }
     if (st.memo) c.append(el('div', 'memo', '📝 ' + st.memo));
-    const sr = el('div', 'sizerow');
-    const sl = el('span'); sl.innerHTML = SHIRT + ' 신청 사이즈'; sr.append(sl);
-    sr.append(el('span', 'want', st.size || '—'));
-    const sel = el('select'); const opts = SIZES.slice();
-    [st.size, st.givenSize].forEach(z => { if (z && opts.indexOf(z) < 0) opts.unshift(z); });
-    opts.forEach(z => { const o = el('option', null, z); o.value = z; sel.append(o); });
-    sel.value = st.givenSize || st.size || 'M';
-    sel.addEventListener('change', () => { if (st.shirt) save(st.id, {}, sel.value); });   // 이미 준 뒤 사이즈만 바꿈
-    sr.append(el('span', null, '지급:'), sel);
-    c.append(sr);
+    // 맨투맨 사이즈: 현장에서 한 번 탭으로 고르기 (미리 받은 사이즈가 있으면 그게 기본)
+    const chosen = () => pick[st.id] || st.givenSize || st.size || '';
+    const sl = el('div', 'sizelab'); sl.innerHTML = SHIRT + ' 맨투맨 사이즈' + (st.size ? ' <b>(신청: ' + st.size + ')</b>' : '');
+    c.append(sl);
+    const chips = el('div', 'chips' + (needSize[st.id] ? ' need' : ''));
+    const opts = SIZES.slice(); [st.size, st.givenSize].forEach(z => { if (z && opts.indexOf(z) < 0) opts.push(z); });
+    opts.forEach(z => {
+      const b = el('button', 'chip' + (chosen() === z ? ' on' : ''), z); b.type = 'button';
+      b.addEventListener('click', () => {
+        pick[st.id] = z; needSize[st.id] = false;
+        if (st.shirt && st.givenSize !== z) save(st.id, {}, z); else rerender(st.id);   // 이미 준 뒤면 사이즈만 고침
+      });
+      chips.append(b);
+    });
+    c.append(chips);
+    if (needSize[st.id]) c.append(el('div', 'needmsg', '👆 맨투맨 사이즈를 먼저 눌러 주세요'));
+    const sel = { get value() { return chosen(); } };
+    const needPick = () => { if (chosen()) return false; needSize[st.id] = true; rerender(st.id); if (navigator.vibrate) navigator.vibrate([80, 60, 80]); return true; };
     const any = st.package || st.card || st.shirt;
     const when = st.package || st.card || st.shirt || '';
     // 큰 버튼 하나로 끝. 이미 다 받은 학생이면 크게 경고 (중복 지급 방지)
@@ -342,7 +436,7 @@
         : (() => { const b = el('div', 'bigbox warn', '⚠️ 이미 받은 학생이에요'); b.append(el('small', null, when + ' 수령 · 다시 주지 마세요')); return b; })());
     } else {
       const a = el('button', 'big', any ? '✅ 나머지 모두 받음' : '✅ 모두 받음'); a.type = 'button';
-      a.addEventListener('click', () => { fresh[st.id] = true; save(st.id, { package: true, card: true, shirt: true }, sel.value); });
+      a.addEventListener('click', () => { if (!st.shirt && needPick()) return; fresh[st.id] = true; save(st.id, { package: true, card: true, shirt: true }, sel.value); });
       c.append(a);
     }
     const isOpen = openMap[st.id] != null ? openMap[st.id] : (any && !all);
@@ -363,7 +457,7 @@
         const ic = el('span', 'ic'); ic.innerHTML = (st[k] ? '✓ ' : '') + icon;
         b.append(ic, el('span', 'lb', label));
         b.append(el('small', null, st[k] ? st[k] + (k === 'shirt' && st.givenSize ? ' · ' + st.givenSize : '') : '미수령'));
-        b.addEventListener('click', () => { const ch = { [k]: !st[k] }; if (!st[k] && ['package', 'card', 'shirt'].every(x => x === k || st[x])) fresh[st.id] = true; save(st.id, ch, sel.value); });
+        b.addEventListener('click', () => { if (k === 'shirt' && !st.shirt && needPick()) return; const ch = { [k]: !st[k] }; if (!st[k] && ['package', 'card', 'shirt'].every(x => x === k || st[x])) fresh[st.id] = true; save(st.id, ch, sel.value); });
         it.append(b);
       });
       c.append(it);
@@ -415,8 +509,8 @@
     find(q);
   });
 
-  /* ---------- 학생증 QR 카메라 스캔 ---------- */
-  // 학생증 QR(학번 10자리) 또는 학생 휴대폰의 My QR code(학번)
+  /* ---------- QR 카메라 스캔 ---------- */
+  // 학생 휴대폰의 My QR code(학번 10자리)
   function parseId(text) {
     const m = String(text || '').match(/(?:^|\D)(\d{10})(?!\d)/);
     return m ? m[1] : '';
@@ -443,7 +537,7 @@
     }
     $('scanMsg').textContent = (!detector && typeof jsQR !== 'function')
       ? 'QR 판독 기능을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침하세요.'
-      : '학생증 QR을 네모 안에 비춰 주세요.';
+      : '학생 휴대폰의 QR을 네모 안에 비춰 주세요.';
     $('scanBox').classList.remove('hide');
     $('bScan').textContent = '■ 스캔 멈추기';
     scanning = true;
@@ -454,8 +548,8 @@
     if (stream) stream.getTracks().forEach(t => t.stop());
     stream = null;
     $('scanBox').classList.add('hide');
-    $('bScan').textContent = '📷 학생증 스캔 시작';
-    $('scanMsg').textContent = '학생증 QR(또는 학생 휴대폰의 My QR code)을 비추면 바로 찾아요.';
+    $('bScan').textContent = '📷 휴대폰 QR 스캔';
+    $('scanMsg').textContent = '학생 휴대폰의 My QR code가 있으면 카메라로도 찾을 수 있어요.';
   }
   $('bScan').addEventListener('click', () => scanning ? stopScan() : startScan());
 
