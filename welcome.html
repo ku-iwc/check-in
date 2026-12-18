@@ -295,7 +295,7 @@
   }
   function nowStr() {
     const d = new Date(Date.now() + 9 * 3600e3), p = n => ('0' + n).slice(-2);
-    return p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
+    return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
   }
   function localStats() {
     const got = s => !!(s.package || s.card || s.shirt);
