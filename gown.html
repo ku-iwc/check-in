@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KU IWC 수료식 가운 대여 및 반납</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<style>
+  :root { --ink:#1d1d1f; --sub:#6b6b70; --line:#e6e1e2; --brand:#8B0029; --brand-2:#F8EBEE;
+          --ok:#1e7d3a; --ok-bg:#e6f4ea; --warn:#9a5b00; --warn-bg:#fff4dc; --bad:#b3261e; --bad-bg:#fdecea; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+         color:var(--ink); background:#f4f1ef; line-height:1.5; letter-spacing:-0.01em; word-break:keep-all; }
+  .wrap { max-width:520px; margin:0 auto; padding:0 16px 40px; }
+  .top { margin:0 -16px 16px; padding:16px; color:#fff; border-radius:0 0 22px 22px;
+         background:radial-gradient(120% 120% at 100% 0%, #b3123f 0%, rgba(179,18,63,0) 60%), linear-gradient(160deg, #8B0029, #5e001c);
+         box-shadow:0 8px 22px rgba(139,0,41,.22); }
+  .row1 { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .brand { font-size:clamp(18px, 5.6vw, 24px); white-space:nowrap; font-weight:800; letter-spacing:-0.02em; line-height:1.15; }
+  .brand small { display:block; font-size:12px; font-weight:600; opacity:.8; letter-spacing:.5px; margin-bottom:2px; }
+  .tag { color:rgba(255,255,255,.75); font-size:11px; font-weight:700; letter-spacing:.5px; }
+  .modes { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:14px; background:rgba(255,255,255,.14);
+           border:1px solid rgba(255,255,255,.22); border-radius:14px; padding:5px; }
+  .modes button { padding:12px 6px; font-size:17px; background:transparent; color:#fff; box-shadow:none; }
+  .modes button.on { background:#fff; color:var(--brand); }
+  .card { background:#fff; border-radius:14px; padding:18px; margin-bottom:14px; box-shadow:0 2px 12px rgba(0,0,0,.06); }
+  h2 { font-size:16px; margin:0 0 10px; }
+  label { display:block; font-size:13px; font-weight:600; margin:0 0 6px; }
+  input { width:100%; padding:13px 14px; font-size:18px; border:1.5px solid var(--line); border-radius:10px; margin-bottom:12px; background:#faf8f7; font-family:inherit; }
+  input:focus { outline:none; border-color:var(--brand); background:#fff; box-shadow:0 0 0 3px rgba(139,0,41,.15); }
+  button { width:100%; padding:14px; font-size:16px; font-weight:700; border:0; border-radius:10px; cursor:pointer; font-family:inherit;
+           background:var(--brand); color:#fff; }
+  button:disabled { opacity:.55; }
+  button.link { width:auto; padding:4px 0; background:none; color:var(--sub); font-size:13px; font-weight:500; }
+  button.line2 { background:#fff; color:var(--brand); border:2px solid var(--brand); padding:11px; font-size:15px; }
+  .err { color:var(--bad); font-size:14px; margin:0 0 10px; }
+  .guide { font-size:13.5px; color:var(--sub); }
+  .guide b { color:var(--ink); }
+  /* 현황 */
+  .stats { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:14px; }
+  .stats > div { background:#fff; border-radius:12px; padding:10px 8px; text-align:center; box-shadow:0 2px 10px rgba(0,0,0,.05); }
+  .stats small { display:block; font-size:12px; color:var(--sub); white-space:nowrap; }
+  .stats b { font-size:24px; color:var(--brand); font-variant-numeric:tabular-nums; }
+  .stats .s2 { font-size:11.5px; color:var(--sub); white-space:nowrap; }
+  /* 찾기 */
+  .finder { display:flex; gap:8px; margin:0 0 12px; }
+  .finder input { margin:0; }
+  .finder button { width:auto; padding:0 18px; flex:none; }
+  .scan { position:relative; background:#111; border-radius:14px; overflow:hidden; aspect-ratio:4/3; margin-bottom:10px; }
+  .scan video { width:100%; height:100%; object-fit:cover; display:block; }
+  .scan .frame { position:absolute; inset:18% 22%; border:3px solid rgba(255,255,255,.9); border-radius:14px; box-shadow:0 0 0 999px rgba(0,0,0,.25); }
+  .scanmsg { font-size:13px; color:var(--sub); margin:0 0 10px; min-height:18px; }
+  /* 학생 카드 */
+  .stu { background:#fff; border-radius:14px; padding:16px; margin-bottom:12px; box-shadow:0 2px 12px rgba(0,0,0,.06); }
+  .stu.ok { box-shadow:0 0 0 2px var(--ok), 0 2px 12px rgba(0,0,0,.06); }
+  .stu.bad { box-shadow:0 0 0 2px var(--bad), 0 2px 12px rgba(0,0,0,.06); }
+  .stu .nm { font-size:24px; font-weight:800; letter-spacing:-0.02em; }
+  .stu .meta { font-size:13px; color:var(--sub); margin:2px 0 10px; font-variant-numeric:tabular-nums; }
+  .box { border-radius:14px; padding:14px; text-align:center; font-weight:800; font-size:19px; margin:6px 0 10px; }
+  .box small { display:block; font-size:13.5px; font-weight:600; margin-top:3px; }
+  .box.ok { background:var(--ok-bg); color:var(--ok); border:2px solid var(--ok); }
+  .box.bad { background:var(--bad-bg); color:var(--bad); border:2px solid var(--bad); }
+  .box.warn { background:var(--warn-bg); color:var(--warn); border:2px solid var(--warn); }
+  .want { display:flex; align-items:center; justify-content:center; gap:14px; background:var(--brand-2); border-radius:14px; padding:12px; margin:6px 0 10px; }
+  .want span { font-size:15px; font-weight:700; color:var(--brand); }
+  .want b { font-size:46px; line-height:1; color:var(--brand); font-weight:900; }
+  button.big { font-size:20px; padding:18px; border-radius:14px; background:linear-gradient(160deg, #a3083a, #7a0024); box-shadow:0 6px 16px rgba(139,0,41,.25); }
+  .chips { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin:8px 0 10px; }
+  .chip { padding:12px 0; font-size:20px; font-weight:800; background:#fff; color:var(--ink); border:2px solid var(--line); border-radius:10px; }
+  .chip.on { background:var(--brand); color:#fff; border-color:var(--brand); }
+  .more { margin-top:8px; }
+  .more > button.tog { width:auto; padding:6px 2px; background:none; color:var(--sub); font-size:14px; font-weight:600; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:6px 0 10px; }
+  .two button { padding:16px 6px; font-size:18px; background:#fff; color:var(--ink); border:2px solid var(--line); border-radius:12px; line-height:1.3; }
+  .two button.on { background:var(--ok-bg); border-color:var(--ok); color:var(--ok); }
+  .two button small { display:block; font-size:12px; font-weight:600; opacity:.85; }
+  .sub { display:flex; justify-content:space-between; align-items:center; margin-top:6px; min-height:22px; }
+  .sub button { width:auto; padding:4px 2px; background:none; color:var(--sub); font-size:13px; font-weight:600; text-decoration:underline; }
+  .sub .saving { font-size:12px; color:var(--sub); }
+  .note { font-size:13px; background:var(--warn-bg); color:var(--warn); border-radius:8px; padding:6px 10px; margin:0 0 10px; }
+  .sizes3 { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin:-6px 0 14px; }
+  .sizes3 > div { min-width:0; background:#fff; border-radius:12px; padding:10px 10px 9px; box-shadow:0 2px 10px rgba(0,0,0,.05); }
+  .sizes3 .z { display:flex; align-items:baseline; justify-content:space-between; }
+  .sizes3 .z b { font-size:20px; font-weight:900; color:var(--ink); }
+  .sizes3 .z span { font-size:clamp(16px, 5vw, 20px); font-weight:800; color:var(--brand); font-variant-numeric:tabular-nums; }
+  .sizes3 .z span small { font-size:13px; color:var(--sub); font-weight:700; }
+  .sizes3 .bar { height:6px; background:#efe7e9; border-radius:3px; overflow:hidden; margin-top:6px; }
+  .sizes3 .bar i { display:block; height:100%; background:var(--brand); border-radius:3px; }
+  .sizes3 .t { font-size:11.5px; color:var(--sub); margin-top:4px; }
+  .hide { display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="row1">
+      <div class="brand"><small>2026-27 KU IWC <span class="tag">· STAFF ONLY</span></small>🎓 수료식 가운 대여 및 반납</div>
+    </div>
+    <div class="modes hide" id="modes">
+      <button type="button" data-m="rent" id="mRent">대여</button>
+      <button type="button" data-m="ret" id="mRet">반납</button>
+    </div>
+  </div>
+
+  <!-- PIN -->
+  <div class="card hide" id="vPin">
+    <h2>스태프 PIN 입력</h2>
+    <p class="err" id="pinErr"></p>
+    <form id="fPin">
+      <label for="pin">PIN</label>
+      <input id="pin" type="password" inputmode="numeric" autocomplete="off" required>
+      <button id="bPin">확인</button>
+    </form>
+    <p class="guide" style="margin:10px 0 0">한 번 입력하면 이 기기에서는 다시 묻지 않아요.</p>
+  </div>
+
+  <!-- 메인 -->
+  <div class="hide" id="vMain">
+    <div class="stats" id="stats"></div>
+    <div class="sizes3" id="sizes3"></div>
+
+    <div class="card">
+      <div class="scan hide" id="scanBox"><video id="cam" playsinline muted></video><div class="frame"></div></div>
+      <form id="fFind" class="finder">
+        <input id="q" placeholder="학번 · 이름 · QR 스캔" autocomplete="off" required>
+        <button id="bFind">찾기</button>
+      </form>
+      <p class="scanmsg" id="scanMsg">바코드 스캐너로 학생 QR을 찍거나, 학번·이름을 입력하세요.</p>
+      <button id="bScan" class="line2">📷 휴대폰 카메라로 QR 스캔</button>
+    </div>
+
+    <p class="err" id="err"></p>
+    <div id="list"></div>
+
+    <p class="guide" id="howRent"><b>대여</b>: QR을 찍으면 신청 사이즈가 크게 보여요 → 그 사이즈 가운·모자를 건네고 <b>대여</b> 버튼.
+      신청하지 않은 학생은 빨간 화면이 떠요. 남는 가운을 줄 때만 '남는 가운 현장 대여 ▸'를 눌러요.</p>
+    <p class="guide hide" id="howRet"><b>반납</b>: QR을 찍고 <b>가운·모자 모두 반납</b> 한 번. 하나만 받을 때는 '일부만 반납할 때 ▸'를 눌러서 받은 것만 눌러요.
+      대여 기록이 없는 학생은 빨간 화면이 떠요.</p>
+    <button type="button" class="link" id="resetPin">🔑 PIN 다시 입력하기</button>
+  </div>
+</div>
+
+<script>
+  /* ===== ⬇ 수료식 신청 Apps Script의 웹 앱 주소(/exec로 끝나는 주소) ⬇ ===== */
+  const API = 'https://script.google.com/macros/s/AKfycbyG3GwlXDTgfxjFsoZ7UuicfALCe52vwV0SwYpEvvE0pm0MCOGGuKoJT6XPbbY6TJ4m/exec';
+  /* ========================================================================== */
+
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const store = {
+    get(k) { try { return localStorage.getItem('kuiwcg_' + k) || ''; } catch (e) { return ''; } },
+    set(k, v) { try { v ? localStorage.setItem('kuiwcg_' + k, v) : localStorage.removeItem('kuiwcg_' + k); } catch (e) {} },
+  };
+  let pin = store.get('pin');
+  let mode = store.get('mode') === 'ret' ? 'ret' : 'rent';
+  let SIZES = ['S', 'M', 'L'], STOCK = {};
+  let roster = {}, order = [], shown = [];
+  const openMore = {}, pickSize = {}, pending = {};
+  const hhmm = t => String(t || '').slice(11, 16);
+  const normQ = x => String(x || '').replace(/[\s\u200B-\u200D\uFEFF]/g, '').toLowerCase();
+
+  function show(v) {
+    ['vPin', 'vMain'].forEach(x => $(x).classList.toggle('hide', x !== v));
+    $('modes').classList.toggle('hide', v !== 'vMain');
+    if (v !== 'vMain' && scanning) stopScan();
+  }
+
+  function run(fn, arg, ok, onFail) {
+    const fail = err => {
+      console.error(err);
+      if (onFail) return onFail(err);
+      if ($('vMain').classList.contains('hide')) { $('pinErr').textContent = '서버에 연결하지 못했어요. 인터넷을 확인하고 다시 시도하세요.'; return show('vPin'); }
+      $('err').textContent = '서버에 연결하지 못했어요. 잠시 후 다시 시도하세요.';
+    };
+    fetch(API, { method: 'POST', body: JSON.stringify({ fn: fn, arg: arg }), redirect: 'follow' })
+      .then(r => r.json()).then(ok).catch(fail);
+  }
+  function pinFail(res) { pin = ''; store.set('pin', ''); $('pinErr').textContent = res.message; show('vPin'); }
+
+  /* ---------- 현황 ---------- */
+  function drawStats() {
+    const all = order.map(id => roster[id]);
+    const n = x => x.toLocaleString();
+    const box = $('stats'); box.textContent = '';
+    const add = (label, val, s2) => { const d = el('div'); d.append(el('small', null, label), el('b', null, n(val))); if (s2) d.append(el('div', 's2', s2)); box.append(d); };
+    const applied = all.filter(s => s.gown), rented = all.filter(s => s.rentAt);
+    // 사이즈별 줄: 대여 화면 = 대여 / 재고, 반납 화면 = 가운 반납 / 대여
+    const zb = $('sizes3'); zb.textContent = '';
+    const sz = s => s.rsize || s.size;
+    SIZES.forEach(z => {
+      const out = rented.filter(s => sz(s) === z).length;
+      const num = mode === 'rent' ? out : rented.filter(s => sz(s) === z && s.gownRet).length;
+      const den = mode === 'rent' ? (STOCK[z] || 0) : out;
+      const d = el('div'), top = el('div', 'z'), v = el('span', null, n(num));
+      if (den) v.append(el('small', null, ' / ' + n(den)));
+      top.append(el('b', null, z), v); d.append(top);
+      const bar = el('div', 'bar'), i = el('i'); i.style.width = (den ? Math.min(100, num / den * 100) : 0) + '%'; bar.append(i); d.append(bar);
+      d.append(el('div', 't', mode === 'rent'
+        ? (den ? '남은 가운 ' + n(Math.max(den - out, 0)) : '재고 미입력')
+        : '미반납 ' + n(out - num)));
+      zb.append(d);
+    });
+    if (mode === 'rent') {
+      const walk = rented.filter(s => !s.gown).length;
+      add('가운 신청', applied.length);
+      add('대여 완료', rented.length, walk ? '현장 대여 ' + n(walk) + ' 포함' : '');
+      add('미수령', applied.filter(s => !s.rentAt).length);
+    } else {
+      const done = rented.filter(s => s.gownRet && s.capRet).length;
+      const gLeft = rented.filter(s => !s.gownRet).length, cLeft = rented.filter(s => !s.capRet).length;
+      add('대여한 학생', rented.length);
+      add('반납 완료', done);
+      add('미반납', rented.length - done, (gLeft || cLeft) ? '가운 ' + n(gLeft) + ' · 모자 ' + n(cLeft) : '');
+    }
+  }
+
+  /* ---------- 시작 ---------- */
+  function start() {
+    if (!pin) return show('vPin');
+    $('bPin').disabled = true; $('bPin').textContent = '확인 중… (처음엔 몇 초 걸려요)';
+    run('gownInit', pin, res => {
+      $('bPin').disabled = false; $('bPin').textContent = '확인';
+      if (!res.ok) { if (res.pinError) return pinFail(res); $('pinErr').textContent = res.message || ''; return show('vPin'); }
+      roster = {}; order = [];
+      (res.students || []).forEach(s => { roster[s.id] = s; order.push(s.id); });
+      if (res.sizes) SIZES = res.sizes;
+      STOCK = res.stock || {};
+      show('vMain'); setMode(mode);
+    }, () => { $('bPin').disabled = false; $('bPin').textContent = '확인'; $('pinErr').textContent = '서버에 연결하지 못했어요. 다시 시도하세요.'; show('vPin'); });
+  }
+  $('fPin').addEventListener('submit', e => { e.preventDefault(); pin = $('pin').value.trim(); store.set('pin', pin); $('pinErr').textContent = ''; start(); });
+  $('resetPin').addEventListener('click', () => { pin = ''; store.set('pin', ''); $('pin').value = ''; $('pinErr').textContent = ''; show('vPin'); $('pin').focus(); });
+
+  function setMode(m) {
+    mode = m; store.set('mode', m);
+    $('mRent').classList.toggle('on', m === 'rent'); $('mRet').classList.toggle('on', m === 'ret');
+    $('howRent').classList.toggle('hide', m !== 'rent'); $('howRet').classList.toggle('hide', m !== 'ret');
+    drawStats(); drawList(); focusQ();
+  }
+  document.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m)));
+
+  // 바코드 스캐너용: 입력칸에 커서가 항상 있게
+  function focusQ() { if (!$('vMain').classList.contains('hide') && !scanning) $('q').focus({ preventScroll: true }); }
+  document.addEventListener('click', e => { if (!e.target.closest('input,button,select,a')) focusQ(); });
+
+  /* ---------- 찾기 ---------- */
+  function find(q) {
+    $('err').textContent = '';
+    const k = normQ(q);
+    if (k.length < 2) { $('err').textContent = '두 글자 이상 입력하세요.'; return; }
+    const idm = k.match(/(?:^|\D)(\d{10})(?!\d)/);
+    let hits;
+    if (/^\d{6,}$/.test(k) || idm) {
+      const id = idm ? idm[1] : k;
+      hits = roster[id] ? [id] : [];
+      if (!hits.length) { $('err').textContent = '명단에 없는 학번이에요: ' + id; shown = []; drawList(); return; }
+    } else {
+      hits = order.filter(id => normQ(roster[id].name).indexOf(k) >= 0).slice(0, 8);
+      if (!hits.length) { $('err').textContent = '이름이 맞는 학생이 없어요.'; }
+    }
+    shown = hits;
+    hits.forEach(id => { openMore[id] = false; pickSize[id] = ''; });
+    drawList();
+    $('q').value = ''; focusQ();
+  }
+  $('fFind').addEventListener('submit', e => { e.preventDefault(); find($('q').value); });
+
+  /* ---------- 저장 ---------- */
+  function act(id, a, extra) {
+    const s = roster[id], before = Object.assign({}, s);
+    const now = (() => { const d = new Date(Date.now() + 9 * 3600e3), p = n => ('0' + n).slice(-2);
+      return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()); })();
+    // 화면 먼저 바꾸기 (서버 저장은 뒤에서)
+    if (a === 'rent') { s.rentAt = now; s.rsize = extra.size; s.gownRet = ''; s.capRet = ''; }
+    if (a === 'unrent') { s.rentAt = ''; s.rsize = ''; s.gownRet = ''; s.capRet = ''; }
+    if (a === 'retGown' || a === 'retBoth') s.gownRet = s.gownRet || now;
+    if (a === 'retCap' || a === 'retBoth') s.capRet = s.capRet || now;
+    if (a === 'unretGown') s.gownRet = '';
+    if (a === 'unretCap') s.capRet = '';
+    pending[id] = (pending[id] || 0) + 1;
+    drawList(); drawStats(); focusQ();
+    run('gownAct', Object.assign({ pin: pin, id: id, act: a }, extra || {}), res => {
+      pending[id]--;
+      if (res.student) roster[id] = res.student;
+      if (!res.ok) {
+        if (res.pinError) return pinFail(res);
+        if (!res.student) roster[id] = before;
+        $('err').textContent = res.message || '저장하지 못했어요.';
+      }
+      drawList(); drawStats();
+    }, () => {
+      pending[id]--; roster[id] = before;
+      $('err').textContent = '저장하지 못했어요 (인터넷 확인). ' + (s.name || id) + ' 학생을 다시 눌러 주세요.';
+      drawList(); drawStats();
+    });
+  }
+
+  /* ---------- 학생 카드 ---------- */
+  function drawList() {
+    const box = $('list'); box.textContent = '';
+    shown.forEach(id => box.append(card(roster[id])));
+  }
+  function why(s) {
+    if (s.st === 'none') return '수료식 신청을 하지 않았어요';
+    if (s.st === 'cancel') return '신청을 취소했어요';
+    if (s.join === 'N') return '수료식 불참으로 응답했어요';
+    return '가운 대여를 신청하지 않았어요';
+  }
+  function chipsFor(s, onPick) {
+    const c = el('div', 'chips');
+    SIZES.forEach(z => { const b = el('button', 'chip' + (pickSize[s.id] === z ? ' on' : ''), z); b.type = 'button';
+      b.onclick = () => { pickSize[s.id] = z; onPick(); }; c.append(b); });
+    return c;
+  }
+  function card(s) {
+    const c = el('div', 'stu');
+    c.append(el('div', 'nm', s.name || '(이름 없음)'), el('div', 'meta', s.id + (s.email ? ' · ' + s.email : '')));
+    if (s.note) c.append(el('div', 'note', '📝 ' + s.note));
+    const sub = el('div', 'sub'), saving = el('span', 'saving', pending[s.id] > 0 ? '저장 중…' : '');
+    if (mode === 'rent') {
+      if (s.rentAt) {
+        c.classList.add('ok');
+        const b = el('div', 'box ok', '✅ 대여 완료 · ' + (s.rsize || s.size));
+        b.append(el('small', null, hhmm(s.rentAt) + ' 대여' + (s.gown ? '' : ' · 현장 대여(미신청)')));
+        c.append(b);
+        const u = el('button', null, '↩︎ 대여 취소'); u.type = 'button';
+        u.onclick = () => { if (confirm((s.name || s.id) + ' 학생의 대여 기록을 지울까요?')) act(s.id, 'unrent'); };
+        sub.append(u);
+      } else if (s.gown) {
+        const w = el('div', 'want'); w.append(el('span', null, '신청 사이즈'), el('b', null, s.size)); c.append(w);
+        const size = pickSize[s.id] || s.size;
+        const go = el('button', 'big', '🎓 가운 · 모자 대여 (' + size + ')'); go.type = 'button';
+        go.onclick = () => act(s.id, 'rent', { size: size });
+        c.append(go);
+        const more = el('div', 'more'), t = el('button', 'tog', openMore[s.id] ? '다른 사이즈로 줄 때 ▾' : '다른 사이즈로 줄 때 ▸'); t.type = 'button';
+        t.onclick = () => { openMore[s.id] = !openMore[s.id]; drawList(); };
+        more.append(t);
+        if (openMore[s.id]) more.append(chipsFor(s, drawList));
+        c.append(more);
+      } else {
+        c.classList.add('bad');
+        const b = el('div', 'box bad', '❌ 가운 미신청'); b.append(el('small', null, why(s))); c.append(b);
+        const more = el('div', 'more'), t = el('button', 'tog', openMore[s.id] ? '남는 가운 현장 대여 ▾' : '남는 가운 현장 대여 ▸'); t.type = 'button';
+        t.onclick = () => { openMore[s.id] = !openMore[s.id]; drawList(); };
+        more.append(t);
+        if (openMore[s.id]) {
+          more.append(chipsFor(s, drawList));
+          const z = pickSize[s.id];
+          const go = el('button', 'big', z ? '현장 대여 (' + z + ')' : '사이즈를 고르세요'); go.type = 'button'; go.disabled = !z;
+          go.onclick = () => act(s.id, 'rent', { size: z, walkin: true });
+          more.append(go);
+        }
+        c.append(more);
+      }
+    } else {
+      if (!s.rentAt) {
+        c.classList.add('bad');
+        const b = el('div', 'box bad', '❌ 대여 기록 없음'); b.append(el('small', null, '이 학생은 가운을 빌려 간 기록이 없어요. 반납 처리를 할 수 없어요.')); c.append(b);
+      } else {
+        const done = s.gownRet && s.capRet;
+        if (done) {
+          c.classList.add('ok');
+          const b = el('div', 'box ok', '✅ 반납 완료'); b.append(el('small', null, '가운 ' + hhmm(s.gownRet) + ' · 모자 ' + hhmm(s.capRet))); c.append(b);
+        } else {
+          const part = s.gownRet ? '가운만 반납 · 모자 남음' : s.capRet ? '모자만 반납 · 가운 남음' : hhmm(s.rentAt) + ' 대여';
+          const b = el('div', 'box warn', '대여 중 · ' + (s.rsize || s.size)); b.append(el('small', null, part)); c.append(b);
+        }
+        const partial = !!(s.gownRet || s.capRet) && !done;
+        if (!s.gownRet && !s.capRet) {
+          const go = el('button', 'big', '✅ 가운 · 모자 모두 반납'); go.type = 'button';
+          go.onclick = () => act(s.id, 'retBoth');
+          c.append(go);
+        }
+        const open = openMore[s.id] || partial;
+        const more = el('div', 'more');
+        if (!partial) {
+          const t = el('button', 'tog', (done ? '반납 취소할 때' : '일부만 반납할 때') + (open ? ' ▾' : ' ▸')); t.type = 'button';
+          t.onclick = () => { openMore[s.id] = !openMore[s.id]; drawList(); };
+          more.append(t);
+        }
+        if (open) {
+          const two = el('div', 'two');
+          [['gown', '가운', s.gownRet], ['cap', '모자', s.capRet]].forEach(([k, lab, at]) => {
+            const b = el('button', at ? 'on' : null); b.type = 'button';
+            b.append(document.createTextNode((at ? '✓ ' : '') + lab + ' 반납'), el('small', null, at ? hhmm(at) + ' · 누르면 취소' : '받으면 누르세요'));
+            b.onclick = () => act(s.id, at ? (k === 'gown' ? 'unretGown' : 'unretCap') : (k === 'gown' ? 'retGown' : 'retCap'));
+            two.append(b);
+          });
+          more.append(two);
+        }
+        c.append(more);
+      }
+    }
+    sub.prepend(saving);
+    c.append(sub);
+    return c;
+  }
+
+  /* ---------- 휴대폰 카메라 QR ---------- */
+  let stream = null, detector = null, scanning = false, busy = false;
+  const recent = {};
+  const canvas = document.createElement('canvas');
+  const ctx2d = canvas.getContext('2d', { willReadFrequently: true });
+  async function startScan() {
+    $('scanMsg').textContent = '카메라를 켜는 중…';
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    } catch (e) {
+      $('scanMsg').textContent = e && e.name === 'NotAllowedError'
+        ? '카메라 권한이 거부됐어요. 주소창의 자물쇠(또는 설정)에서 카메라를 허용한 뒤 다시 누르세요.'
+        : '이 기기에서는 카메라를 쓸 수 없어요. 학번·이름으로 찾아 주세요.';
+      return;
+    }
+    const v = $('cam'); v.srcObject = stream; await v.play().catch(() => {});
+    if ('BarcodeDetector' in window) { try { detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { detector = null; } }
+    $('scanMsg').textContent = '학생 휴대폰의 QR을 네모 안에 비춰 주세요.';
+    $('scanBox').classList.remove('hide'); $('bScan').textContent = '■ 스캔 멈추기';
+    scanning = true; loop();
+  }
+  function stopScan() {
+    scanning = false;
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = null;
+    $('scanBox').classList.add('hide'); $('bScan').textContent = '📷 휴대폰 카메라로 QR 스캔';
+    $('scanMsg').textContent = '바코드 스캐너로 학생 QR을 찍거나, 학번·이름을 입력하세요.';
+    focusQ();
+  }
+  $('bScan').addEventListener('click', () => scanning ? stopScan() : startScan());
+  async function readFrame() {
+    const v = $('cam');
+    if (!v.videoWidth) return null;
+    if (detector) { const f = await detector.detect(v).catch(() => []); return f.length ? f[0].rawValue : null; }
+    if (typeof jsQR !== 'function') return null;
+    const w = 480, h = Math.round(v.videoHeight * 480 / v.videoWidth);
+    canvas.width = w; canvas.height = h; ctx2d.drawImage(v, 0, 0, w, h);
+    const code = jsQR(ctx2d.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'attemptBoth' });
+    return code ? code.data : null;
+  }
+  async function loop() {
+    if (!scanning) return;
+    if (!busy) { const t = await readFrame(); if (t) onScan(t); }
+    setTimeout(loop, 180);
+  }
+  function onScan(text) {
+    const now = Date.now();
+    if (recent[text] && now - recent[text] < 5000) return;   // 같은 QR은 5초 동안 무시
+    recent[text] = now;
+    find(text);
+  }
+
+  start();
+</script>
+</body>
+</html>
