@@ -136,11 +136,11 @@
       <div class="manual" id="manualWrap">
         <button type="button" class="tog" id="mTog">➕ 명단에 없는 학생 직접 입력 ▸</button>
         <div class="mbox hide" id="mBox">
-          <p class="t2">지원자 명단에 없는 사람에게 가운을 줄 때만 써요. 학번을 모르면 비워 두세요 (T001 같은 임시 번호가 붙어요).</p>
-          <label for="mId">학번 (선택)</label>
-          <input id="mId" inputmode="numeric" autocomplete="off" placeholder="모르면 비워 두기">
-          <label for="mName">이름</label>
-          <input id="mName" autocomplete="off" placeholder="이름 (필수)">
+          <p class="t2">지원자 명단에 없는 학생에게 가운을 줄 때만 써요.</p>
+          <label for="mId">학번</label>
+          <input id="mId" inputmode="numeric" autocomplete="off" placeholder="학번 (필수)">
+          <label for="mName">이름 (선택)</label>
+          <input id="mName" autocomplete="off" placeholder="알면 적기">
           <div class="chips" id="mChips"></div>
           <button type="button" class="big" id="mGo" disabled>사이즈를 고르세요</button>
         </div>
@@ -268,11 +268,7 @@
     if (k.length < 2) { $('err').textContent = '두 글자 이상 입력하세요.'; return; }
     const idm = k.match(/(?:^|\D)(\d{10})(?!\d)/);
     let hits;
-    if (/^t\d{1,4}$/.test(k)) {                                  // 명단 외 임시 번호 (T001)
-      const id = 'T' + ('00' + k.slice(1)).slice(-3);
-      hits = roster[id] ? [id] : [];
-      if (!hits.length) $('err').textContent = '그 임시 번호가 없어요: ' + id;
-    } else if (/^\d{6,}$/.test(k) || idm) {
+    if (/^\d{6,}$/.test(k) || idm) {
       const id = idm ? idm[1] : k;
       hits = roster[id] ? [id] : [];
       if (!hits.length) {
@@ -331,16 +327,16 @@
     const c = $('mChips'); c.textContent = '';
     SIZES.forEach(z => { const b = el('button', 'chip' + (mSize === z ? ' on' : ''), z); b.type = 'button';
       b.onclick = () => { mSize = z; drawManual(); }; c.append(b); });
-    const ok = mSize && $('mName').value.trim();
-    $('mGo').disabled = !ok;
-    $('mGo').textContent = !mSize ? '사이즈를 고르세요' : !$('mName').value.trim() ? '이름을 입력하세요' : '명단 외 대여 (' + mSize + ')';
+    const hasId = !!$('mId').value.replace(/\s/g, '');
+    $('mGo').disabled = !(mSize && hasId);
+    $('mGo').textContent = !hasId ? '학번을 입력하세요' : !mSize ? '사이즈를 고르세요' : '명단 외 대여 (' + mSize + ')';
   }
-  function openManual(id) { mOpen = true; mSize = ''; $('mId').value = id || ''; $('mName').value = ''; drawManual(); $('mName').focus(); }
-  $('mTog').addEventListener('click', () => { mOpen = !mOpen; drawManual(); if (mOpen) $('mName').focus(); else focusQ(); });
-  $('mName').addEventListener('input', drawManual);
+  function openManual(id) { mOpen = true; mSize = ''; $('mId').value = id || ''; $('mName').value = ''; drawManual(); (id ? $('mName') : $('mId')).focus(); }
+  $('mTog').addEventListener('click', () => { mOpen = !mOpen; drawManual(); if (mOpen) $('mId').focus(); else focusQ(); });
+  $('mId').addEventListener('input', drawManual);
   $('mGo').addEventListener('click', () => {
     const id = $('mId').value.replace(/\s/g, ''), name = $('mName').value.trim(), size = mSize;
-    if (!name || !size) return;
+    if (!id || !size) return;
     $('mGo').disabled = true; $('mGo').textContent = '저장 중…'; $('err').textContent = '';
     run('gownAct', { pin: pin, id: id, act: 'rent', manual: true, name: name, size: size }, res => {
       if (!res.ok) { if (res.pinError) return pinFail(res); $('err').textContent = res.message || '저장하지 못했어요.'; drawManual(); return; }
