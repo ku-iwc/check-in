@@ -88,6 +88,11 @@
   .sizes3 .bar { height:6px; background:#efe7e9; border-radius:3px; overflow:hidden; margin-top:6px; }
   .sizes3 .bar i { display:block; height:100%; background:var(--brand); border-radius:3px; }
   .sizes3 .t { font-size:11.5px; color:var(--sub); margin-top:4px; }
+  .manual { margin-top:10px; }
+  .manual > button.tog { width:auto; padding:6px 2px; background:none; color:var(--sub); font-size:14px; font-weight:600; }
+  .mbox { margin-top:8px; padding:14px; border:1.5px dashed var(--line); border-radius:12px; background:#faf8f7; }
+  .mbox input { font-size:16px; padding:11px 12px; margin-bottom:10px; }
+  .mbox .t2 { font-size:13px; color:var(--sub); margin:0 0 10px; }
   .hide { display:none !important; }
 </style>
 </head>
@@ -128,6 +133,18 @@
       </form>
       <p class="scanmsg" id="scanMsg">바코드 스캐너로 학생 QR을 찍거나, 학번·이름을 입력하세요.</p>
       <button id="bScan" class="line2">📷 휴대폰 카메라로 QR 스캔</button>
+      <div class="manual" id="manualWrap">
+        <button type="button" class="tog" id="mTog">➕ 명단에 없는 학생 직접 입력 ▸</button>
+        <div class="mbox hide" id="mBox">
+          <p class="t2">지원자 명단에 없는 사람에게 가운을 줄 때만 써요. 학번을 모르면 비워 두세요 (T001 같은 임시 번호가 붙어요).</p>
+          <label for="mId">학번 (선택)</label>
+          <input id="mId" inputmode="numeric" autocomplete="off" placeholder="모르면 비워 두기">
+          <label for="mName">이름</label>
+          <input id="mName" autocomplete="off" placeholder="이름 (필수)">
+          <div class="chips" id="mChips"></div>
+          <button type="button" class="big" id="mGo" disabled>사이즈를 고르세요</button>
+        </div>
+      </div>
     </div>
 
     <p class="err" id="err"></p>
@@ -236,7 +253,7 @@
     mode = m; store.set('mode', m);
     $('mRent').classList.toggle('on', m === 'rent'); $('mRet').classList.toggle('on', m === 'ret');
     $('howRent').classList.toggle('hide', m !== 'rent'); $('howRet').classList.toggle('hide', m !== 'ret');
-    drawStats(); drawList(); focusQ();
+    drawStats(); drawList(); drawManual(); focusQ();
   }
   document.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m)));
 
@@ -251,10 +268,19 @@
     if (k.length < 2) { $('err').textContent = '두 글자 이상 입력하세요.'; return; }
     const idm = k.match(/(?:^|\D)(\d{10})(?!\d)/);
     let hits;
-    if (/^\d{6,}$/.test(k) || idm) {
+    if (/^t\d{1,4}$/.test(k)) {                                  // 명단 외 임시 번호 (T001)
+      const id = 'T' + ('00' + k.slice(1)).slice(-3);
+      hits = roster[id] ? [id] : [];
+      if (!hits.length) $('err').textContent = '그 임시 번호가 없어요: ' + id;
+    } else if (/^\d{6,}$/.test(k) || idm) {
       const id = idm ? idm[1] : k;
       hits = roster[id] ? [id] : [];
-      if (!hits.length) { $('err').textContent = '명단에 없는 학번이에요: ' + id; shown = []; drawList(); return; }
+      if (!hits.length) {
+        $('err').textContent = '명단에 없는 학번이에요: ' + id + (mode === 'rent' ? ' → 아래 "명단에 없는 학생 직접 입력"으로 대여할 수 있어요.' : '');
+        shown = []; drawList(); $('q').value = '';
+        if (mode === 'rent') openManual(id);
+        return;
+      }
     } else {
       hits = order.filter(id => normQ(roster[id].name).indexOf(k) >= 0).slice(0, 8);
       if (!hits.length) { $('err').textContent = '이름이 맞는 학생이 없어요.'; }
@@ -296,6 +322,36 @@
     });
   }
 
+  /* ---------- 명단 외 직접 입력 ---------- */
+  let mSize = '', mOpen = false;
+  function drawManual() {
+    $('manualWrap').classList.toggle('hide', mode !== 'rent');
+    $('mTog').textContent = '➕ 명단에 없는 학생 직접 입력 ' + (mOpen ? '▾' : '▸');
+    $('mBox').classList.toggle('hide', !mOpen);
+    const c = $('mChips'); c.textContent = '';
+    SIZES.forEach(z => { const b = el('button', 'chip' + (mSize === z ? ' on' : ''), z); b.type = 'button';
+      b.onclick = () => { mSize = z; drawManual(); }; c.append(b); });
+    const ok = mSize && $('mName').value.trim();
+    $('mGo').disabled = !ok;
+    $('mGo').textContent = !mSize ? '사이즈를 고르세요' : !$('mName').value.trim() ? '이름을 입력하세요' : '명단 외 대여 (' + mSize + ')';
+  }
+  function openManual(id) { mOpen = true; mSize = ''; $('mId').value = id || ''; $('mName').value = ''; drawManual(); $('mName').focus(); }
+  $('mTog').addEventListener('click', () => { mOpen = !mOpen; drawManual(); if (mOpen) $('mName').focus(); else focusQ(); });
+  $('mName').addEventListener('input', drawManual);
+  $('mGo').addEventListener('click', () => {
+    const id = $('mId').value.replace(/\s/g, ''), name = $('mName').value.trim(), size = mSize;
+    if (!name || !size) return;
+    $('mGo').disabled = true; $('mGo').textContent = '저장 중…'; $('err').textContent = '';
+    run('gownAct', { pin: pin, id: id, act: 'rent', manual: true, name: name, size: size }, res => {
+      if (!res.ok) { if (res.pinError) return pinFail(res); $('err').textContent = res.message || '저장하지 못했어요.'; drawManual(); return; }
+      const st = res.student;
+      if (!roster[st.id]) order.push(st.id);
+      roster[st.id] = st; shown = [st.id];
+      mOpen = false; mSize = ''; $('mId').value = ''; $('mName').value = '';
+      drawManual(); drawList(); drawStats(); focusQ();
+    }, () => { $('err').textContent = '저장하지 못했어요 (인터넷 확인). 다시 눌러 주세요.'; drawManual(); });
+  });
+
   /* ---------- 학생 카드 ---------- */
   function drawList() {
     const box = $('list'); box.textContent = '';
@@ -322,7 +378,7 @@
       if (s.rentAt) {
         c.classList.add('ok');
         const b = el('div', 'box ok', '✅ 대여 완료 · ' + (s.rsize || s.size));
-        b.append(el('small', null, hhmm(s.rentAt) + ' 대여' + (s.gown ? '' : ' · 현장 대여(미신청)')));
+        b.append(el('small', null, hhmm(s.rentAt) + ' 대여' + (s.gown ? '' : /^명단 외/.test(s.note) ? ' · 명단 외 대여' : ' · 현장 대여(미신청)')));
         c.append(b);
         const u = el('button', null, '↩︎ 대여 취소'); u.type = 'button';
         u.onclick = () => { if (confirm((s.name || s.id) + ' 학생의 대여 기록을 지울까요?')) act(s.id, 'unrent'); };
